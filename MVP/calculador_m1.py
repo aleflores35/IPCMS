@@ -27,6 +27,14 @@ Saída (dict):
 from datetime import date, datetime
 from indices_historicos import listar_inpc
 
+# Reformas monetárias brasileiras — divisores aplicados ao saldo
+# Fonte: verificado nas planilhas reais do IPC-MS (L2019.277)
+REFORMAS_MONETARIAS = {
+    # (ano, mes): divisor aplicado NO mês, antes do cálculo do período
+    (1993, 8): 1_000.0,       # Cruzeiro → Cruzeiro Real (ago/1993)
+    (1994, 7): 2_750.0,       # Cruzeiro Real → Real via URV (jul/1994)
+}
+
 
 # Juros remuneratórios padrão (caso não venha da sentença)
 JUROS_REMUNERATORIOS_DEFAULT = 0.005   # 0,50% a.m.
@@ -155,6 +163,11 @@ def calcular_m1(dados: dict, data_calculo: date | None = None) -> dict:
             inpc_proporcional  = inpc
             # Meses completos: exatamente 0,5% a.m. (independente dos dias)
             taxa_juros_periodo = juros_rem
+
+        # Aplica reforma monetária antes do cálculo (se houver neste mês)
+        divisor = REFORMAS_MONETARIAS.get((d.year, d.month))
+        if divisor:
+            saldo_atual /= divisor
 
         saldo_anterior = saldo_atual
         correcao = saldo_anterior * inpc_proporcional
