@@ -15,12 +15,20 @@ env/
 BRUNO/
 BRUNO-L2019/
 BRUNO2/
+TESTES/
 _dados_extraidos.json
+_dados_extraidos_*.json
 _calculos.json
 *.docx
 *.pdf
 *.xlsx
 /tmp/
+
+# Arquivos de trabalho temporários (não devem ir ao repositório)
+MVP/caderno_selecionado.txt
+MVP/nomeacoes_analise.json
+MVP/caderno_*.txt
+gerar_templates_faltantes.py
 
 # Preserve Templates
 !Templates/*.docx

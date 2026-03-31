@@ -100,7 +100,7 @@ with col_input:
                     try:
                         # Roda o processamento chamando a função main do engine
                         # Ajustamos o engine para não dar sys.exit no streamlit
-                        resultado_path = engine.processar(pasta_input, so_parametros=so_parametros)
+                        resultado_path = engine.processar(pasta_input, so_parametros=so_parametros, simular=simular)
                         
                         st.subheader("📝 Logs do Processo:")
                         st.code(f.getvalue())

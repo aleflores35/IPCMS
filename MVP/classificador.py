@@ -71,16 +71,20 @@ def classificar(dados: dict) -> tuple[str, str]:
     mora_descaracterizada = _bool(dados.get("mora_descaracterizada"))
     acordao_modifica = _bool(dados.get("acordao_modifica_sentenca"))
 
-    # ── NÍVEL 1: Tipo de ação ─────────────────────────────────────────────────
+    # ── NÍVEL 1: Produto financeiro explícito (prioridade máxima) ────────────
+
+    # M2 — PASEP (verificar ANTES de "exigir contas" pois PASEP frequentemente
+    # aparece em ações de "exigir contas / prestação de contas" como modalidade
+    # de ação, mas o modelo de cálculo correto é sempre M2 quando há conta PASEP)
+    if _contem(busca, "pasep", "pis-pasep", "pis pasep"):
+        return _resultado("M2", dados)
+
+    # ── NÍVEL 2: Tipo de ação ─────────────────────────────────────────────────
     if _contem(busca, "exigir contas", "prestação de contas", "prestacao de contas",
                "descontos não autorizados", "descontos nao autorizados"):
         return _resultado("M8", dados)
 
-    # ── NÍVEL 2: Produto financeiro ───────────────────────────────────────────
-
-    # M2 — PASEP
-    if _contem(busca, "pasep", "pis-pasep", "pis pasep"):
-        return _resultado("M2", dados)
+    # ── NÍVEL 3: Produto financeiro ───────────────────────────────────────────
 
     # M1 — Poupança / Plano Verão
     if _contem(busca, "caderneta de poupança", "caderneta de poupanca",

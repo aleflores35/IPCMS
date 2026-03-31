@@ -13,8 +13,7 @@ Uso:
 """
 
 import os
-from datetime import date, datetime
-from pathlib import Path
+from datetime import datetime
 
 from docx import Document
 from docx.shared import Pt, Cm, RGBColor
@@ -107,6 +106,49 @@ DESCRICAO_MODELO = {
             "empréstimos), para prestação de contas judicial."
         ),
     },
+}
+
+CAMPOS_OBRIGATORIOS_POR_MODELO = {
+    "M1": [
+        ("SALDO_BASE", "Saldo da conta poupança na data-base (jan/1989) — extrair do extrato bancário"),
+        ("indice_aplicado", "Índice aplicado pelo banco (ex: 22,36%)"),
+        ("indice_correto",  "Índice determinado judicialmente (ex: 42,72%)"),
+        ("data_citacao",    "Data da citação do réu — para cálculo dos juros moratórios"),
+    ],
+    "M2": [
+        ("SALDO_BASE",   "Saldo da conta PASEP/PIS na data-base — extrair dos extratos"),
+        ("data_citacao", "Data da citação do réu"),
+    ],
+    "M3": [
+        ("VALOR_CEDULA",       "Valor original da cédula rural — extrair do contrato nos autos"),
+        ("data_vencimento",    "Data de vencimento da cédula"),
+        ("data_citacao",       "Data da citação do réu"),
+    ],
+    "M4": [
+        ("VALOR_CEDULA",    "Valor original da cédula rural"),
+        ("data_citacao",    "Data da citação do réu"),
+    ],
+    "M6": [
+        ("VALOR_CONTRATO",  "Valor original do contrato bancário — extrair do contrato"),
+        ("data_contrato",   "Data de assinatura do contrato"),
+        ("data_citacao",    "Data da citação do réu"),
+    ],
+    "M6a": [
+        ("VALOR_CONTRATO", "Valor original do contrato"),
+        ("data_citacao",   "Data da citação"),
+    ],
+    "M6b": [
+        ("VALOR_CONTRATO", "Valor original do contrato"),
+        ("data_citacao",   "Data da citação"),
+    ],
+    "M6c": [
+        ("VALOR_CONTRATO", "Valor original do contrato"),
+        ("data_citacao",   "Data da citação"),
+    ],
+    "M8": [
+        ("data_extrato_inicio", "Data inicial dos extratos a serem analisados"),
+        ("data_extrato_fim",    "Data final dos extratos a serem analisados"),
+    ],
 }
 
 TECNICAS_POR_MODELO = {
@@ -289,6 +331,14 @@ def gerar_documento_parametros(
     run_dt.bold = True
     run_dt.font.size = Pt(14)
 
+    rodape_ia = doc.add_paragraph()
+    rodape_ia.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    run_ia = rodape_ia.add_run(
+        "Extracao automatica: Sonnet 4.6 (selecao de paginas) + Opus 4.6 (extracao de dados)"
+    )
+    run_ia.font.size = Pt(9)
+    run_ia.font.color.rgb = RGBColor(120, 120, 120)
+
     _add_divider(doc)
 
     # ── 1. Identificação do Processo ──────────────────────────────────────────
@@ -382,7 +432,79 @@ def gerar_documento_parametros(
     else:
         _add_body(doc, "PDFs da pasta do processo.")
 
-    # ── 8. Assinatura ─────────────────────────────────────────────────────────
+    # ── 8. Dados Pendentes ────────────────────────────────────────────────────
+    campos_req = CAMPOS_OBRIGATORIOS_POR_MODELO.get(modelo, [])
+    pendentes = [
+        (campo, descricao)
+        for campo, descricao in campos_req
+        if not dados.get(campo)
+    ]
+    if pendentes:
+        _add_heading(doc, "8. DADOS PENDENTES — ACAO NECESSARIA")
+        p_aviso = doc.add_paragraph()
+        r_aviso = p_aviso.add_run(
+            "Os campos abaixo NAO foram encontrados automaticamente no processo. "
+            "O perito deve obtê-los (extrato bancário, contrato, etc.) e inserir "
+            "no arquivo _dados_extraidos.json antes de gerar o laudo final:"
+        )
+        r_aviso.font.size = Pt(11)
+        r_aviso.font.color.rgb = RGBColor(180, 0, 0)
+        for campo, descricao in pendentes:
+            p = doc.add_paragraph()
+            p.paragraph_format.left_indent = Cm(0.5)
+            r_c = p.add_run(f"{campo}: ")
+            r_c.bold = True
+            r_c.font.size = Pt(11)
+            r_c.font.color.rgb = RGBColor(180, 0, 0)
+            r_d = p.add_run(descricao)
+            r_d.font.size = Pt(11)
+
+    # ── 9. Incertezas / Alertas de Revisão ───────────────────────────────────
+    incertezas = dados.get("incertezas") or []
+    paginas_ausentes = dados.get("paginas_criticas_ausentes")
+    if incertezas or paginas_ausentes:
+        _add_heading(doc, "9. ALERTAS — REVISAO OBRIGATORIA PELO PERITO")
+        p_aviso2 = doc.add_paragraph()
+        r_aviso2 = p_aviso2.add_run(
+            "ATENCAO: Os itens abaixo foram identificados automaticamente como ambiguos, "
+            "contraditorios ou inconclusivos. O perito DEVE verificar manualmente nos "
+            "autos antes de assinar o laudo. NENHUM dado duvidoso foi utilizado nos calculos."
+        )
+        r_aviso2.font.size = Pt(11)
+        r_aviso2.bold = True
+        r_aviso2.font.color.rgb = RGBColor(180, 0, 0)
+
+        if paginas_ausentes:
+            p = doc.add_paragraph()
+            r_label = p.add_run("Documentos possivelmente ausentes: ")
+            r_label.bold = True
+            r_label.font.size = Pt(11)
+            r_label.font.color.rgb = RGBColor(180, 0, 0)
+            r_val = p.add_run(str(paginas_ausentes))
+            r_val.font.size = Pt(11)
+
+        if isinstance(incertezas, list):
+            for item in incertezas:
+                if isinstance(item, dict):
+                    campo = item.get("campo", "?")
+                    problema = item.get("problema", "")
+                else:
+                    campo, problema = "?", str(item)
+                p = doc.add_paragraph()
+                p.paragraph_format.left_indent = Cm(0.5)
+                r_c = p.add_run(f"Campo '{campo}': ")
+                r_c.bold = True
+                r_c.font.size = Pt(11)
+                r_c.font.color.rgb = RGBColor(180, 0, 0)
+                r_d = p.add_run(problema)
+                r_d.font.size = Pt(11)
+        elif isinstance(incertezas, str) and incertezas.strip():
+            p = doc.add_paragraph()
+            p.paragraph_format.left_indent = Cm(0.5)
+            r = p.add_run(incertezas)
+            r.font.size = Pt(11)
+
+    # ── 10. Assinatura ────────────────────────────────────────────────────────
     _add_divider(doc)
 
     data_hoje = datetime.now().strftime("%d de %B de %Y").replace(

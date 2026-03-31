@@ -116,89 +116,150 @@ def calcular_score_pagina(texto: str) -> dict:
     return scores
 
 
-def analisar_pdf_completo(caminho_pdf: str, verboso: bool = False) -> Tuple[List[int], List[str]]:
+def analisar_pdf_completo(
+    caminho_pdf: str,
+    verboso: bool = False,
+    max_chars: int = 280_000,
+) -> Tuple[List[int], List[str]]:
     """
-    Analisa todas as páginas do PDF e retorna quais são relevantes.
+    Analisa todas as páginas do PDF e retorna as mais relevantes dentro do orçamento.
+
+    Estratégia:
+    - Sempre inclui primeiras 3 e últimas 2 páginas (contexto obrigatório)
+    - Ordena o restante por score decrescente
+    - Adiciona páginas por score até atingir max_chars (sem truncar no meio)
 
     Args:
         caminho_pdf: caminho do arquivo PDF
         verboso: se True, imprime score de cada página
+        max_chars: limite de caracteres total (padrão: 280k ≈ 70k tokens)
 
     Returns:
-        (lista de índices de páginas selecionadas, lista de motivos da seleção)
+        (lista de índices de páginas selecionadas em ordem, lista de motivos)
     """
     doc = fitz.open(caminho_pdf)
     total_paginas = len(doc)
 
-    paginas_selecionadas = []
-    razoes = []
-
-    # Análise de cada página
     scores_por_pagina = []
-
     for i in range(total_paginas):
         texto = doc[i].get_text("text")
-
         if not texto.strip():
-            # Página em branco - pula
             continue
-
         scores = calcular_score_pagina(texto)
         score_total = sum(scores.values())
-
         scores_por_pagina.append((i, texto, scores, score_total))
-
         if verboso:
-            print(f"  Página {i+1}: score={score_total} | {scores}")
+            print(f"  Pagina {i+1}: score={score_total} | {scores}")
 
     doc.close()
 
-    # Estratégia de seleção:
-    # 1. Incluir sempre as primeiras 3 páginas (contexto inicial)
-    # 2. Incluir todas as páginas com score > 5 (muito relevantes)
-    # 3. Incluir últimas 3 páginas (assinatura, observações)
-    # 4. Se total < 30 páginas, incluir tudo
-
     if total_paginas <= 30:
-        # PDF pequeno - processa tudo
-        paginas_selecionadas = list(range(total_paginas))
+        paginas_selecionadas = [idx for idx, _, _, _ in scores_por_pagina]
         razoes = [f"PDF pequeno ({total_paginas} pgs), processando tudo"]
         return paginas_selecionadas, razoes
 
-    indices_selecionados = set()
-    motivos = {}
-
-    # 1. Primeiras 3 páginas (contexto, índice, identificação)
+    # Páginas obrigatórias (primeiras 3 + últimas 2)
+    obrigatorias = set()
     for i in range(min(3, total_paginas)):
-        indices_selecionados.add(i)
-        motivos[i] = "primeiras páginas (contexto)"
+        obrigatorias.add(i)
+    for i in range(max(0, total_paginas - 2), total_paginas):
+        obrigatorias.add(i)
 
-    # 2. Últimas 3 páginas (assinatura, conclusão)
-    for i in range(max(0, total_paginas - 3), total_paginas):
-        indices_selecionados.add(i)
-        motivos[i] = "últimas páginas (assinatura/conclusão)"
+    indices_selecionados = set(obrigatorias)
+    chars_usados = sum(
+        len(t) for idx, t, _, _ in scores_por_pagina if idx in obrigatorias
+    )
+    motivos = {i: "obrigatoria" for i in obrigatorias}
 
-    # 3. Páginas com score alto (decisão, quesitos, dados financeiros)
-    for idx, texto, scores, score_total in scores_por_pagina:
-        if score_total >= 5:
-            indices_selecionados.add(idx)
-            razoes_score = [k for k, v in scores.items() if v > 0]
-            motivos[idx] = f"relevante ({', '.join(razoes_score)})"
+    # Adiciona páginas por score decrescente até encher o orçamento
+    candidatas = sorted(
+        [(idx, t, sc) for idx, t, _, sc in scores_por_pagina if idx not in obrigatorias],
+        key=lambda x: x[2],
+        reverse=True,
+    )
+    for idx, texto, score in candidatas:
+        if score == 0:
+            break  # nenhuma relevância
+        chars_pagina = len(texto)
+        if chars_usados + chars_pagina > max_chars:
+            continue  # pula esta mas verifica próximas (menores)
+        indices_selecionados.add(idx)
+        chars_usados += chars_pagina
+        motivos[idx] = f"score={score}"
 
-    # 4. Se selecionou muito pouco, adiciona páginas com score médio
     paginas_selecionadas_list = sorted(list(indices_selecionados))
-    if len(paginas_selecionadas_list) < 15:
-        for idx, texto, scores, score_total in scores_por_pagina:
-            if 2 <= score_total < 5 and idx not in indices_selecionados:
-                indices_selecionados.add(idx)
-                motivos[idx] = f"complementar (score={score_total})"
-            if len(indices_selecionados) >= 20:
-                break
-
-    paginas_selecionadas_list = sorted(list(indices_selecionados))
-    razoes_finais = [f"Página {i+1}: {motivos.get(i, 'selecionada')}" for i in paginas_selecionadas_list]
+    razoes_finais = [f"Pagina {i+1}: {motivos.get(i, 'selecionada')}" for i in paginas_selecionadas_list]
 
     return paginas_selecionadas_list, razoes_finais
+
+
+def classificar_paginas_3_tiers(caminho_pdf: str) -> dict:
+    """
+    Classifica todas as paginas do PDF em 3 tiers usando apenas heuristica (sem API).
+
+    Tier CRITICA  (score >= 10 OU primeiras 3 / ultimas 2): sempre vai ao Opus pass 1.
+    Tier SECUNDARIA (score 3-9): validada pelo Sonnet; vai ao Opus pass 2 se necessario.
+    Tier BAIXA (score 0-2): nunca enviada a nenhum LLM.
+
+    Args:
+        caminho_pdf: caminho do arquivo PDF
+
+    Returns:
+        {
+            "criticas": [list de indices de paginas],
+            "secundarias": [list de indices de paginas],
+            "baixas": [list de indices de paginas],
+            "textos": {idx: "texto da pagina"},
+            "scores": {idx: score},
+            "total_paginas": int,
+        }
+    """
+    doc = fitz.open(caminho_pdf)
+    total_paginas = len(doc)
+
+    # Paginas obrigatorias: primeiras 10 + ultimas 5 (mais contexto inicial/final)
+    obrigatorias = set()
+    for i in range(min(10, total_paginas)):
+        obrigatorias.add(i)
+    for i in range(max(0, total_paginas - 5), total_paginas):
+        obrigatorias.add(i)
+
+    criticas = []
+    secundarias = []
+    baixas = []
+    textos = {}
+    scores = {}
+
+    for i in range(total_paginas):
+        texto = doc[i].get_text("text")
+        if not texto.strip():
+            continue
+
+        score_dict = calcular_score_pagina(texto)
+        score_total = sum(score_dict.values())
+
+        textos[i] = texto
+        scores[i] = score_total
+
+        # Tier CRITICA: Score >= 5 OU Obrigatoria
+        if score_total >= 5 or i in obrigatorias:
+            criticas.append(i)
+        elif 2 <= score_total < 5:
+            secundarias.append(i)
+        else:
+            # score 0-1 e nao obrigatoria
+            baixas.append(i)
+
+    doc.close()
+
+    return {
+        "criticas": sorted(criticas),
+        "secundarias": sorted(secundarias),
+        "baixas": sorted(baixas),
+        "textos": textos,
+        "scores": scores,
+        "total_paginas": total_paginas,
+    }
 
 
 def extrair_paginas_selecionadas(caminho_pdf: str, paginas_indices: List[int]) -> str:

@@ -38,8 +38,10 @@ import preenchedor
 import parametros
 import gerador_excel
 from calculador_m1 import calcular_m1
+from calculador_m2 import calcular_m2
 from calculador_m3 import calcular_m3, calcular_m4
-from calculador_m6 import calcular_m6
+from calculador_m5 import calcular_m5
+from calculador_m6 import calcular_m6, calcular_m6a
 from calculador_m8 import calcular_m8
 
 
@@ -71,28 +73,35 @@ def executar_calculo(modelo: str, dados: dict) -> dict | None:
     """Chama o calculador correspondente ao modelo."""
     if modelo == "M1":
         return calcular_m1(dados)
+    elif modelo == "M2":
+        return calcular_m2(dados)
     elif modelo == "M3":
         return calcular_m3(dados)
     elif modelo == "M4":
         return calcular_m4(dados)
-    elif modelo in ("M6", "M6a", "M6b", "M6c"):
+    elif modelo == "M5":
+        return calcular_m5(dados)
+    elif modelo == "M6a":
+        return calcular_m6a(dados)
+    elif modelo in ("M6", "M6b", "M6c"):
         resultado = calcular_m6(dados)
         resultado["modelo"] = modelo
         return resultado
     elif modelo == "M8":
         return calcular_m8(dados)
     else:
-        print(f"  ⚠ Calculador para {modelo} não implementado ainda.")
+        print(f"  AVISO: Calculador para {modelo} não implementado ainda.")
         return None
 
 
-def processar(pasta_processo: str, so_parametros: bool = False):
+def processar(pasta_processo: str, so_parametros: bool = False, simular: bool = False):
     pasta    = os.path.abspath(pasta_processo)
     nome_p   = os.path.basename(pasta)
     nome_ldo = _nome_laudo(nome_p)
 
+    prefixo = "[SIMULANDO] " if simular else ""
     print(f"\n{'='*60}")
-    print(f"  IPC-MS — Gerador de Laudo Pericial")
+    print(f"  IPC-MS — {prefixo}Gerador de Laudo Pericial")
     print(f"  Processo: {nome_p}")
     print(f"  Iniciado: {datetime.now().strftime('%d/%m/%Y %H:%M:%S')}")
     print(f"{'='*60}")
@@ -100,14 +109,15 @@ def processar(pasta_processo: str, so_parametros: bool = False):
     templates_dir = validar_ambiente()
 
     # ── ETAPA 1: Extração via Claude ──────────────────────────────────────────
-    print(f"\n[1/6] Extraindo dados do processo (Claude API)...")
+    print(f"\n[1/6] {prefixo}Extraindo dados do processo (Claude API)...")
     pdfs = sorted([f for f in os.listdir(pasta) if f.lower().endswith(".pdf")])
     dados = extrator.extrair_dados(pasta)
 
-    dados_path = os.path.join(pasta, "_dados_extraidos.json")
+    ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+    dados_path = os.path.join(pasta, f"_dados_extraidos_gemini-opus46_{ts}.json")
     with open(dados_path, "w", encoding="utf-8") as f:
         json.dump(dados, f, ensure_ascii=False, indent=2, default=str)
-    print(f"  → Dados salvos em: {dados_path}")
+    print(f"  -> Dados salvos em: {dados_path}")
 
     # ── ETAPA 2: Classificação do modelo ─────────────────────────────────────
     print(f"\n[2/6] Classificando modelo de cálculo...")
@@ -121,7 +131,7 @@ def processar(pasta_processo: str, so_parametros: bool = False):
         pasta_processo=pasta,
         pdfs_analisados=pdfs,
     )
-    print(f"  → Parâmetros: {params_path}")
+    print(f"  -> Parâmetros: {params_path}")
 
     if so_parametros:
         print(f"\n{'='*60}")
@@ -138,13 +148,13 @@ def processar(pasta_processo: str, so_parametros: bool = False):
     if resultado_calculo:
         # Exibe avisos do calculador
         for aviso in resultado_calculo.get("avisos", []):
-            print(f"  ⚠ {aviso}")
+            print(f"  AVISO: {aviso}")
 
         # Salva resultado do cálculo em JSON
         calc_path = os.path.join(pasta, "_calculos.json")
         with open(calc_path, "w", encoding="utf-8") as f:
             json.dump(resultado_calculo, f, ensure_ascii=False, indent=2, default=str)
-        print(f"  → Cálculos salvos em: {calc_path}")
+        print(f"  -> Cálculos salvos em: {calc_path}")
 
     # ── ETAPA 5: Planilha Excel ───────────────────────────────────────────────
     print(f"\n[5/6] Gerando planilha Excel...")
@@ -155,17 +165,12 @@ def processar(pasta_processo: str, so_parametros: bool = False):
             pasta_processo=pasta,
             nome_laudo=nome_ldo,
         )
-        print(f"  → Excel: {excel_path}")
+        print(f"  -> Excel: {excel_path}")
 
-        # Injeta resultados no dados para o template
-        if resultado_calculo.get("total_final"):
-            dados["TOTAL_APURADO"]   = f"R$ {resultado_calculo['total_final']:,.2f}"
-        if resultado_calculo.get("diferenca_base"):
-            dados["DIFERENCA_APURADA"] = f"R$ {resultado_calculo['diferenca_base']:,.2f}"
-        if resultado_calculo.get("diferenca_total"):
-            dados["DIFERENCA_APURADA"] = f"R$ {resultado_calculo['diferenca_total']:,.2f}"
+        # Injeta resultados de cálculo nos dados para o template
+        preenchedor.injetar_resultados_calculo(dados, resultado_calculo)
     else:
-        print(f"  ⚠ Planilha não gerada — cálculos não disponíveis.")
+        print(f"  AVISO: Planilha não gerada — cálculos não disponíveis.")
         excel_path = None
 
     # ── ETAPA 6: Laudo Word ───────────────────────────────────────────────────
@@ -173,11 +178,16 @@ def processar(pasta_processo: str, so_parametros: bool = False):
     template_path = os.path.join(templates_dir, template_nome)
     if not os.path.exists(template_path):
         fallback = os.path.join(templates_dir, "TEMPLATE_M6_CONTRATO.docx")
-        print(f"  ⚠ Template {template_nome} não encontrado. Usando fallback.")
+        print(f"  AVISO: Template {template_nome} não encontrado. Usando fallback.")
         template_path = fallback
 
     saida_path = os.path.join(pasta, f"{nome_ldo}.docx")
     preenchedor.preencher_template(template_path, dados, pasta, saida_path)
+
+    # Anexa memória de cálculo ao final do laudo (tabela mensal)
+    if resultado_calculo and resultado_calculo.get("planilha"):
+        print(f"  Anexando memória de cálculo ao laudo...")
+        preenchedor.anexar_memoria_calculo(saida_path, resultado_calculo)
 
     print(f"\n{'='*60}")
     print(f"  OK CONCLUÍDO!")

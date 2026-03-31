@@ -132,7 +132,12 @@ def calcular_m1(dados: dict, data_calculo: date | None = None) -> dict:
         pct_correto = 0.4272
 
     # ── 1. Diferença na data-base ─────────────────────────────────────────────
-    diferenca_base = saldo_base * (pct_correto - pct_banco)
+    # Inclui tanto a diferença de correção quanto a diferença de juros
+    # remuneratórios do 1º período. Fórmula verificada na planilha real:
+    #   saldo_correto  = saldo × (1 + pct_correto) × (1 + juros_rem)
+    #   saldo_banco    = saldo × (1 + pct_banco)   × (1 + juros_rem)
+    #   diferença      = saldo × (pct_correto - pct_banco) × (1 + juros_rem)
+    diferenca_base = saldo_base * (pct_correto - pct_banco) * (1 + juros_rem)
 
     # ── 2. Correção mensal pelo INPC + juros remuneratórios ──────────────────
     # Conforme planilhas reais do IPC-MS (L2019.277):
@@ -153,12 +158,12 @@ def calcular_m1(dados: dict, data_calculo: date | None = None) -> dict:
 
         if i == 0 and data_base.day > 1:
             # Primeiro período parcial: de data_base até o último dia do mês
-            # Dias restantes = dias_mês - data_base.day + 1 (inclusivo)
-            # Ex: fev/89 (28 dias), data_base=14 → 28-14+1=15 dias
-            dias_periodo = dias_mes - data_base.day + 1
-            fator = dias_periodo / dias_mes
-            inpc_proporcional  = inpc * fator
-            taxa_juros_periodo = juros_rem * fator
+            # INPC: proporcional pelos dias RESTANTES sem contar o dia-base
+            #   Ex: fev/89 (28 dias), data_base=14 → (28-14)/28 = 14/28 = 0.5
+            # Juros: proporcional pelos dias INCLUINDO o dia-base
+            #   Ex: fev/89 → (28-14+1)/28 = 15/28  (verificado na planilha real L2019.277)
+            inpc_proporcional  = inpc * (dias_mes - data_base.day) / dias_mes
+            taxa_juros_periodo = juros_rem * (dias_mes - data_base.day + 1) / dias_mes
         else:
             inpc_proporcional  = inpc
             # Meses completos: exatamente 0,5% a.m. (independente dos dias)

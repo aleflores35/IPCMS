@@ -285,6 +285,71 @@ def _gerar_m3(wb: openpyxl.Workbook, resultado: dict, dados: dict):
                     value=f"⚠ {aviso}").font = FONTE_AVISO
 
 
+def _gerar_m6a(wb: openpyxl.Workbook, resultado: dict, dados: dict):
+    """
+    M6a — Auditoria de Conformidade.
+    Gera dois templates em branco para o perito preencher com os dados do banco:
+      ANEXO 01 — Taxa Média de Juros BACEN
+      ANEXO 02 — Demonstrativo de Conta Vinculada (colar do banco)
+    """
+    req  = dados.get("requerente_nome", "")
+    reqd = dados.get("requerido_nome", "")
+
+    # ── ANEXO 01: Taxa BACEN ──────────────────────────────────────────────────
+    ws1 = wb.active
+    ws1.title = "ANEXO 01 - BACEN"
+    lin = _header_ipcms(ws1, req, reqd, "TAXA MÉDIA DE JUROS - BACEN")
+
+    ws1.cell(row=lin, column=1,
+             value="Preencher com resultado da consulta ao BACEN (SGS - Sistema Gerenciador de Séries Temporais)."
+             ).font = FONTE_AVISO
+    lin += 1
+    ws1.cell(row=lin, column=1,
+             value=f"Contrato: {resultado.get('tipo_contrato') or ''} nº {resultado.get('numero_contrato') or ''}  |  "
+                   f"Emissão: {resultado.get('data_emissao') or ''}  |  "
+                   f"Taxa contratada: {dados.get('juros_remuneratorios') or 'ver contrato'}"
+             ).font = FONTE_DADOS
+    lin += 2
+
+    colunas_bacen = ["Data (mês/AAAA)", "Série BACEN", "Taxa (% a.a.)"]
+    lin = _escrever_linha_col(ws1, lin, colunas_bacen)
+    for _ in range(20):
+        lin = _escrever_dados(ws1, lin, ["", "", ""])
+
+    _auto_width(ws1)
+
+    # ── ANEXO 02: Demonstrativo de Conta Vinculada ────────────────────────────
+    ws2 = wb.create_sheet("ANEXO 02 - DEMONSTRATIVO")
+    lin2 = _header_ipcms(ws2, req, reqd, "DEMONSTRATIVO DE CONTA VINCULADA")
+
+    ws2.cell(row=lin2, column=1,
+             value="Colar aqui a planilha de evolução financeira fornecida pelo banco (Demonstrativo de Conta Vinculada)."
+             ).font = FONTE_AVISO
+    lin2 += 1
+    ws2.cell(row=lin2, column=1,
+             value=f"Saldo devedor banco: {resultado.get('saldo_devedor') or ''}  |  "
+                   f"Data base: {resultado.get('data_saldo') or ''}"
+             ).font = FONTE_DADOS
+    lin2 += 2
+
+    colunas_dem = ["Data", "Histórico", "Débito/Crédito (R$)", "Saldo (R$)", "Taxa Aplicada (%)"]
+    formatos_dem = [FMT_DATA, None, FMT_MOEDA, FMT_MOEDA, FMT_PCT]
+    lin2 = _escrever_linha_col(ws2, lin2, colunas_dem)
+    for _ in range(50):
+        lin2 = _escrever_dados(ws2, lin2, ["", "", "", "", ""], formatos_dem)
+
+    _auto_width(ws2)
+
+    # ── Aba de Avisos do calculador ───────────────────────────────────────────
+    avisos = resultado.get("avisos", [])
+    if avisos:
+        ws3 = wb.create_sheet("AVISOS")
+        for i, aviso in enumerate(avisos, start=1):
+            c = ws3.cell(row=i, column=1, value=aviso)
+            c.font = FONTE_AVISO
+            c.fill = FILL_AVISO
+
+
 def _gerar_m6(wb: openpyxl.Workbook, resultado: dict, dados: dict):
     ws = wb.active
     ws.title = "ANEXO 01"
@@ -405,6 +470,221 @@ def _gerar_m8(wb: openpyxl.Workbook, resultado: dict, dados: dict):
 # Função principal
 # ─────────────────────────────────────────────────────────────────────────────
 
+def _gerar_m2(wb, resultado: dict, dados: dict):
+    """Planilha PASEP — colunas para o perito preencher competencia a competencia."""
+    ws = wb.active
+    ws.title = "PASEP"
+
+    requerente = dados.get("requerente_nome", "")
+    requerido  = dados.get("requerido_nome", "")
+    params     = resultado.get("parametros", {})
+
+    linha = _header_ipcms(ws, requerente, requerido, "APURACAO PASEP — DIFERENCA DE RENDIMENTOS")
+
+    # Parametros
+    ws.cell(row=linha, column=1, value="CONTA PASEP:").font = FONTE_CABECALHO
+    ws.cell(row=linha, column=2, value=params.get("numero_conta") or "")
+    linha += 1
+    ws.cell(row=linha, column=1, value="PERIODO:").font = FONTE_CABECALHO
+    ws.cell(row=linha, column=2,
+            value=f"{params.get('data_inicial','')} a {params.get('data_final','')}")
+    linha += 1
+    ws.cell(row=linha, column=1, value="JUROS MINIMOS:").font = FONTE_CABECALHO
+    ws.cell(row=linha, column=2, value=params.get("juros_minimos", "3% a.a."))
+    linha += 1
+    ws.cell(row=linha, column=1, value="INDICES DEVIDOS:").font = FONTE_CABECALHO
+    ws.cell(row=linha, column=2, value=params.get("indices_devidos") or "Conforme decisao judicial")
+    linha += 2
+
+    # Cabecalho da tabela
+    cabecalhos = [
+        "COMPETENCIA", "SALDO ANTERIOR (R$)", "REND. BANCO (R$)",
+        "REND. DEVIDO (R$)", "DIFERENCA (R$)", "JUROS 3% a.a.",
+        "RLA", "SALDO CORRETO (R$)", "OBS"
+    ]
+    for col, cab in enumerate(cabecalhos, 1):
+        c = ws.cell(row=linha, column=col, value=cab)
+        c.font = FONTE_CABECALHO
+        c.fill = FILL_COL
+        c.alignment = Alignment(horizontal="center", wrap_text=True)
+        c.border = BORDA_FINA
+    ws.row_dimensions[linha].height = 30
+    linha += 1
+
+    # Linhas de competencias
+    for comp in resultado.get("planilha", []):
+        ws.cell(row=linha, column=1, value=comp.get("competencia", "")).font = FONTE_DADOS
+        for col in range(2, 10):
+            c = ws.cell(row=linha, column=col, value="")
+            c.font = FONTE_DADOS
+            c.border = BORDA_FINA
+        ws.cell(row=linha, column=6,
+                value=comp.get("juros_3pct", "")).font = FONTE_DADOS
+        linha += 1
+
+    # Totais
+    ws.cell(row=linha, column=1, value="TOTAL").font = FONTE_TOTAL
+    for col in [2, 3, 4, 5, 8]:
+        c = ws.cell(row=linha, column=col, value="")
+        c.font = FONTE_TOTAL
+        c.fill = FILL_TOTAL
+        c.border = BORDA_FINA
+
+    # Larguras
+    larguras = [14, 18, 18, 18, 18, 14, 14, 18, 20]
+    for i, larg in enumerate(larguras, 1):
+        ws.column_dimensions[get_column_letter(i)].width = larg
+
+    # Avisos
+    linha += 2
+    for aviso in resultado.get("avisos", []):
+        c = ws.cell(row=linha, column=1, value=f"AVISO: {aviso}")
+        c.font = FONTE_AVISO
+        c.fill = FILL_AVISO
+        ws.merge_cells(start_row=linha, start_column=1, end_row=linha, end_column=9)
+        linha += 1
+
+
+def _gerar_m5(wb: openpyxl.Workbook, resultado: dict, dados: dict):
+    """
+    M5 — Securitizacao PESA/RECOOP.
+    Gera 3 abas:
+      ANEXO 01 — Parcelas cobradas pelo banco (perito preenche)
+      ANEXO 02 — Parcelas devidas conforme PESA/RECOOP (perito preenche)
+      ANEXO 03 — Diferenca apurada (calculado)
+    """
+    req  = dados.get("requerente_nome", "")
+    reqd = dados.get("requerido_nome", "")
+    params = resultado.get("parametros", {})
+
+    titulo_programa = params.get("programa", "PESA/RECOOP")
+    contrato = params.get("numero_contrato") or ""
+    banco    = params.get("banco_agente") or reqd
+
+    cabecalho_info = (
+        f"Programa: {titulo_programa}  |  "
+        f"Contrato: {contrato}  |  "
+        f"Banco: {banco}  |  "
+        f"Valor securitizado: R$ {params.get('valor_securitizado') or '---'}  |  "
+        f"Parcelas: {params.get('num_parcelas') or '---'}  |  "
+        f"Indice {titulo_programa}: {params.get('indice_pesa') or '---'}  |  "
+        f"Taxa max.: {params.get('taxa_juros_maxima_pesa') or '3% a.a.'}"
+    )
+
+    planilha = resultado.get("planilha", [])
+
+    # ── ANEXO 01: Parcelas cobradas pelo banco ────────────────────────────────
+    ws1 = wb.active
+    ws1.title = "ANEXO 01 - BANCO"
+    lin = _header_ipcms(ws1, req, reqd,
+                         f"PARCELAS COBRADAS PELO BANCO — {titulo_programa}")
+    ws1.cell(row=lin, column=1, value=cabecalho_info).font = FONTE_DADOS
+    lin += 2
+
+    colunas_banco = [
+        "Parc.", "Vencimento",
+        "Indice Banco", "Fator Banco",
+        "Juros (R$)", "Amort. (R$)", "Seguro/IOF (R$)",
+        "Total Cobrado (R$)", "Saldo Banco (R$)", "OBS"
+    ]
+    formatos_banco = [
+        None, FMT_DATA,
+        None, FMT_PCT,
+        FMT_MOEDA, FMT_MOEDA, FMT_MOEDA,
+        FMT_MOEDA, FMT_MOEDA, None
+    ]
+    lin = _escrever_linha_col(ws1, lin, colunas_banco)
+    for row in planilha:
+        lin = _escrever_dados(ws1, lin, [
+            row["parcela"], row["vencimento"],
+            row.get("indice_banco", ""), "",
+            "", "", "",
+            row.get("valor_cobrado_banco", ""), "", "",
+        ], formatos_banco)
+    lin += 1
+    _escrever_total(ws1, lin, ["TOTAL", "", "", "", "", "", "", "", "", ""],
+                   [None] * len(colunas_banco))
+    _auto_width(ws1)
+
+    # ── ANEXO 02: Parcelas devidas conforme PESA/RECOOP ────────────────────────
+    ws2 = wb.create_sheet(f"ANEXO 02 - {titulo_programa}")
+    lin2 = _header_ipcms(ws2, req, reqd,
+                          f"PARCELAS DEVIDAS CONFORME {titulo_programa} — Lei 9.138/95")
+    ws2.cell(row=lin2, column=1, value=cabecalho_info).font = FONTE_DADOS
+    lin2 += 2
+
+    colunas_pesa = [
+        "Parc.", "Vencimento",
+        f"Indice {titulo_programa}", "Fator Correcao",
+        "Saldo Anterior (R$)", "Correcao (R$)",
+        f"Juros {params.get('taxa_juros_maxima_pesa', '3% a.a.')} (R$)",
+        "Parcela Devida (R$)", "Saldo Correto (R$)", "OBS"
+    ]
+    formatos_pesa = [
+        None, FMT_DATA,
+        None, FMT_PCT,
+        FMT_MOEDA, FMT_MOEDA,
+        FMT_MOEDA,
+        FMT_MOEDA, FMT_MOEDA, None
+    ]
+    lin2 = _escrever_linha_col(ws2, lin2, colunas_pesa)
+    for row in planilha:
+        lin2 = _escrever_dados(ws2, lin2, [
+            row["parcela"], row["vencimento"],
+            row.get("indice_pesa", ""), row.get("fator_correcao_pesa", ""),
+            "", "",
+            row.get("juros_3pct_aa", ""),
+            row.get("valor_devido_pesa", ""), "", "",
+        ], formatos_pesa)
+    lin2 += 1
+    _escrever_total(ws2, lin2, ["TOTAL", "", "", "", "", "", "", "", "", ""],
+                   [None] * len(colunas_pesa))
+    _auto_width(ws2)
+
+    # ── ANEXO 03: Diferenca apurada ────────────────────────────────────────────
+    ws3 = wb.create_sheet("ANEXO 03 - DIFERENCA")
+    lin3 = _header_ipcms(ws3, req, reqd,
+                          "DIFERENCA APURADA — COBRADO vs. DEVIDO")
+    ws3.cell(row=lin3, column=1, value=cabecalho_info).font = FONTE_DADOS
+    lin3 += 2
+
+    colunas_dif = [
+        "Parc.", "Vencimento",
+        "Total Cobrado (R$)\n[ANEXO 01]",
+        "Parcela Devida (R$)\n[ANEXO 02]",
+        "Diferenca (R$)",
+        "Diferenca Acum. (R$)"
+    ]
+    formatos_dif = [None, FMT_DATA, FMT_MOEDA, FMT_MOEDA, FMT_MOEDA, FMT_MOEDA]
+    lin3 = _escrever_linha_col(ws3, lin3, colunas_dif)
+    for row in planilha:
+        lin3 = _escrever_dados(ws3, lin3, [
+            row["parcela"], row["vencimento"],
+            row.get("valor_cobrado_banco", ""),
+            row.get("valor_devido_pesa", ""),
+            row.get("diferenca", ""), "",
+        ], formatos_dif)
+    lin3 += 1
+    _escrever_total(ws3, lin3,
+                   ["TOTAL GERAL", "", "", "", "", ""],
+                   [None] * len(colunas_dif))
+    _auto_width(ws3)
+
+    # ── Avisos ─────────────────────────────────────────────────────────────────
+    avisos = resultado.get("avisos", [])
+    if avisos:
+        ws4 = wb.create_sheet("AVISOS")
+        lin4 = _header_ipcms(ws4, req, reqd, "AVISOS — REVISAO OBRIGATORIA")
+        for aviso in avisos:
+            c = ws4.cell(row=lin4, column=1, value=f"AVISO: {aviso}")
+            c.font = FONTE_AVISO
+            c.fill = FILL_AVISO
+            ws4.merge_cells(start_row=lin4, start_column=1,
+                            end_row=lin4, end_column=6)
+            lin4 += 1
+        _auto_width(ws4)
+
+
 def gerar_excel(
     resultado: dict,
     dados: dict,
@@ -429,9 +709,15 @@ def gerar_excel(
 
     if modelo == "M1":
         _gerar_m1(wb, resultado, dados)
+    elif modelo == "M2":
+        _gerar_m2(wb, resultado, dados)
     elif modelo in ("M3", "M4"):
         _gerar_m3(wb, resultado, dados)
-    elif modelo in ("M6", "M6a", "M6b", "M6c"):
+    elif modelo == "M5":
+        _gerar_m5(wb, resultado, dados)
+    elif modelo == "M6a":
+        _gerar_m6a(wb, resultado, dados)
+    elif modelo in ("M6", "M6b", "M6c"):
         _gerar_m6(wb, resultado, dados)
     elif modelo == "M8":
         _gerar_m8(wb, resultado, dados)

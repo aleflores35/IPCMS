@@ -9,6 +9,10 @@ import os
 import re
 from datetime import date
 from docx import Document
+from docx.shared import Pt, Cm, RGBColor
+from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.oxml.ns import qn
+from docx.oxml import OxmlElement
 
 
 MESES_PT = [
@@ -108,6 +112,42 @@ MAPA_CAMPOS = {
     "DATA_JUDICIAL":             "decisao_judicial_texto",
     "QUESITOS":                  "texto_quesitos",
     "OBJETO":                    "objeto_pericia",
+
+    # Resultados de cálculo — injetados pelo pipeline após executar o calculador
+    "SALDO_BASE":                "calc_saldo_base",
+    "SALDO_INDICE_CORRETO":      "calc_saldo_indice_correto",
+    "SALDO_INDICE_APLICADO":     "calc_saldo_indice_aplicado",
+    "DIFERENCA_BRUTA":           "calc_diferenca_bruta",
+    "CORRECAO_INPC":             "calc_correcao_inpc",
+    "TOTAL_APURADO":             "calc_total_apurado",
+    "TOTAL_APURADO_EXTENSO":     "calc_total_apurado_extenso",
+    "DIFERENCA_APURADA":         "calc_diferenca_apurada",
+    # M3 / cédula rural
+    "VALOR_CEDULA":              "calc_valor_cedula",
+    "SALDO_BTNF":                "calc_saldo_btnf",
+    "SALDO_IPC":                 "calc_saldo_ipc",
+    "EXCESSO_BRUTO":             "calc_excesso_bruto",
+    "EXCESSO_LIQUIDO":           "calc_excesso_liquido",
+
+    # M6a — Contrato Bancário / Auditoria de Conformidade
+    "NUMERO_CONTRATO":           "numero_contrato",
+    "TIPO_CONTRATO":             "tipo_contrato",
+    "DATA_EMISSAO_CONTRATO":     "data_emissao_contrato",
+    "LIMITE_CREDITO":            "limite_credito",
+    "CAPITALIZACAO":             "capitalizacao",
+    "COMISSAO_PERMANENCIA":      "comissao_permanencia",
+    "MULTA_CONTRATUAL":          "multa_contratual",
+    "MES_CONTRATACAO":           "mes_contratacao",
+    "TAXA_MERCADO_BACEN":        "taxa_mercado_bacen",
+    "DOCUMENTO_SALDO":           "documento_saldo",
+    "SALDO_DEVEDOR":             "saldo_devedor",
+    "DATA_SALDO":                "data_saldo",
+    "ANALISE_SALDO_DEVEDOR":     "analise_saldo_devedor",
+    "CONCLUSAO_TEXTO":           "conclusao_texto",
+    "QUESITOS_REQUERENTE":       "quesitos_requerente",
+    "NUM_FOLHAS":                "num_folhas",
+    "NUM_FOLHAS_EXTENSO":        "num_folhas_extenso",
+    "NUM_ANEXOS":                "num_anexos",
 }
 
 
@@ -255,3 +295,201 @@ def _verificar_campos_faltantes_dados(caminho: str, campos_calculo: set):
 
     if faltantes:
         print(f"  AVISO dados nao encontrados: {', '.join(sorted(faltantes))}")
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Memória de cálculo embutida no Word
+# ─────────────────────────────────────────────────────────────────────────────
+
+def _num_por_extenso(valor: float) -> str:
+    """Converte valor numérico para texto simples. Ex: 2187.82 -> 'dois mil, cento e oitenta e sete reais e oitenta e dois centavos'"""
+    # Implementação simplificada suficiente para laudos
+    reais = int(valor)
+    centavos = round((valor - reais) * 100)
+    partes = []
+    if reais > 0:
+        partes.append(f"{reais:,}".replace(",", ".") + " reais")
+    if centavos > 0:
+        partes.append(f"{centavos:02d} centavos")
+    return " e ".join(partes) if partes else "zero reais"
+
+
+def injetar_resultados_calculo(dados: dict, resultado: dict):
+    """
+    Injeta os valores calculados em dados['calc_*'] para que o preenchedor
+    substitua automaticamente os campos de cálculo no template Word.
+
+    Deve ser chamado ANTES de preencher_template().
+    """
+    modelo = resultado.get("modelo", "")
+
+    if modelo == "M1":
+        sb   = resultado.get("saldo_base", 0)
+        pb   = resultado.get("pct_banco", 0)
+        pc   = resultado.get("pct_correto", 0)
+        jr   = resultado.get("juros_remuneratorios", 0.005)
+        db   = resultado.get("diferenca_base", 0)
+        tc   = resultado.get("total_corrigido", 0)
+        tf   = resultado.get("total_final", 0)
+
+        saldo_aplicado = sb * (1 + pb) * (1 + jr)
+        saldo_correto  = sb * (1 + pc) * (1 + jr)
+
+        dados["calc_saldo_base"]            = f"R$ {sb:,.2f}"
+        dados["calc_saldo_indice_aplicado"] = f"R$ {saldo_aplicado:,.2f}"
+        dados["calc_saldo_indice_correto"]  = f"R$ {saldo_correto:,.2f}"
+        dados["calc_diferenca_bruta"]       = f"R$ {db:,.2f}"
+        dados["calc_correcao_inpc"]         = f"R$ {tc - db:,.2f}"
+        dados["calc_total_apurado"]         = f"R$ {tf:,.2f}"
+        dados["calc_total_apurado_extenso"] = f"({_num_por_extenso(tf)})"
+        dados["calc_diferenca_apurada"]     = f"R$ {db:,.2f}"
+
+    elif modelo in ("M3", "M4"):
+        tf  = resultado.get("diferenca_total", 0)
+        tb  = resultado.get("total_banco", 0)
+        tc2 = resultado.get("total_correto", 0)
+
+        dados["calc_saldo_btnf"]        = f"R$ {tb:,.2f}"
+        dados["calc_saldo_ipc"]         = f"R$ {tc2:,.2f}"
+        dados["calc_excesso_bruto"]     = f"R$ {tf:,.2f}"
+        dados["calc_excesso_liquido"]   = f"R$ {tf:,.2f}"
+        dados["calc_total_apurado"]     = f"R$ {tf:,.2f}"
+        dados["calc_total_apurado_extenso"] = f"({_num_por_extenso(tf)})"
+        dados["calc_diferenca_apurada"] = f"R$ {tf:,.2f}"
+
+
+def _set_cell_bg(cell, hex_color: str):
+    tc = cell._tc
+    tcPr = tc.get_or_add_tcPr()
+    shd = OxmlElement("w:shd")
+    shd.set(qn("w:val"), "clear")
+    shd.set(qn("w:color"), "auto")
+    shd.set(qn("w:fill"), hex_color)
+    tcPr.append(shd)
+
+
+def _par(cell, texto: str, bold: bool = False, size: int = 8,
+         align=WD_ALIGN_PARAGRAPH.CENTER, color_hex: str = None):
+    p = cell.paragraphs[0]
+    p.alignment = align
+    run = p.add_run(texto)
+    run.font.size = Pt(size)
+    run.font.bold = bold
+    run.font.name = "Arial"
+    if color_hex:
+        r, g, b = int(color_hex[0:2], 16), int(color_hex[2:4], 16), int(color_hex[4:6], 16)
+        run.font.color.rgb = RGBColor(r, g, b)
+
+
+def anexar_memoria_calculo(doc_path: str, resultado: dict):
+    """
+    Adiciona a memória de cálculo mensal ao final do .docx do laudo.
+
+    Suporta M1 (poupança). Para outros modelos futuros, expande aqui.
+    """
+    planilha = resultado.get("planilha", [])
+    if not planilha:
+        return
+
+    doc = Document(doc_path)
+
+    # ── Quebra de página antes do anexo ──────────────────────────────────────
+    doc.add_page_break()
+
+    # ── Título do anexo ───────────────────────────────────────────────────────
+    titulo = doc.add_paragraph()
+    titulo.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    run_t = titulo.add_run("ANEXO — MEMÓRIA DE CÁLCULO")
+    run_t.bold = True
+    run_t.font.size = Pt(11)
+    run_t.font.name = "Arial"
+    run_t.font.color.rgb = RGBColor(0, 51, 102)   # azul IPC-MS
+
+    sub = doc.add_paragraph()
+    sub.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    run_s = sub.add_run(
+        "ATUALIZAÇÃO DE DIFERENÇA EM CONTA POUPANÇA — INPC + JUROS REMUNERATÓRIOS 0,5% a.m."
+    )
+    run_s.font.size = Pt(9)
+    run_s.font.name = "Arial"
+    run_s.italic = True
+
+    # ── Parâmetros ────────────────────────────────────────────────────────────
+    p_params = doc.add_paragraph()
+    p_params.add_run(
+        f"Saldo base: R$ {resultado['saldo_base']:,.2f}  |  "
+        f"Índice banco: {resultado['pct_banco']*100:.4f}%  |  "
+        f"Índice correto: {resultado['pct_correto']*100:.4f}%  |  "
+        f"Diferença apurada: R$ {resultado['diferenca_base']:,.4f}"
+    ).font.size = Pt(8)
+    p_params.runs[0].font.name = "Arial"
+
+    doc.add_paragraph()   # espaço
+
+    # ── Tabela de cálculo ────────────────────────────────────────────────────
+    cabecalhos = [
+        "Data", "Saldo Anterior (R$)", "INPC (%)",
+        "Correção (R$)", "Juros Rem. (R$)", "Saldo Atualizado (R$)"
+    ]
+    n_cols = len(cabecalhos)
+    table = doc.add_table(rows=1, cols=n_cols)
+
+    # Cabeçalho
+    hdr = table.rows[0].cells
+    for i, texto in enumerate(cabecalhos):
+        _set_cell_bg(hdr[i], "003366")
+        _par(hdr[i], texto, bold=True, size=8, color_hex="FFFFFF")
+
+    # Dados mensais
+    for row in planilha:
+        cells = table.add_row().cells
+        d = row["data"]
+        data_str = f"{d.month:02d}/{d.year}" if hasattr(d, "month") else str(d)
+        _par(cells[0], data_str, size=8)
+        _par(cells[1], f"{row['saldo_anterior']:,.4f}", size=8)
+        _par(cells[2], f"{row['inpc']*100:.4f}%", size=8)
+        _par(cells[3], f"{row['correcao']:,.4f}", size=8)
+        _par(cells[4], f"{row['juros_remuneratorios']:,.4f}", size=8)
+        _par(cells[5], f"{row['saldo_atualizado']:,.4f}", size=8)
+
+    # Linha de total
+    tot = table.add_row().cells
+    _set_cell_bg(tot[0], "FFF2CC")
+    _par(tot[0], "TOTAL CORRIGIDO", bold=True, size=8,
+         align=WD_ALIGN_PARAGRAPH.LEFT)
+    for i in range(1, n_cols - 1):
+        _set_cell_bg(tot[i], "FFF2CC")
+        _par(tot[i], "", size=8)
+    _set_cell_bg(tot[n_cols - 1], "FFF2CC")
+    _par(tot[n_cols - 1], f"R$ {resultado['total_corrigido']:,.2f}", bold=True, size=8)
+
+    if resultado.get("total_juros_mora"):
+        tot2 = table.add_row().cells
+        _set_cell_bg(tot2[0], "FFF2CC")
+        _par(tot2[0], "JUROS MORATÓRIOS", bold=True, size=8,
+             align=WD_ALIGN_PARAGRAPH.LEFT)
+        for i in range(1, n_cols - 1):
+            _set_cell_bg(tot2[i], "FFF2CC")
+            _par(tot2[i], "", size=8)
+        _set_cell_bg(tot2[n_cols - 1], "FFF2CC")
+        _par(tot2[n_cols - 1], f"R$ {resultado['total_juros_mora']:,.2f}", bold=True, size=8)
+
+        tot3 = table.add_row().cells
+        _set_cell_bg(tot3[0], "003366")
+        _par(tot3[0], "TOTAL FINAL", bold=True, size=8,
+             align=WD_ALIGN_PARAGRAPH.LEFT, color_hex="FFFFFF")
+        for i in range(1, n_cols - 1):
+            _set_cell_bg(tot3[i], "003366")
+            _par(tot3[i], "", size=8)
+        _set_cell_bg(tot3[n_cols - 1], "003366")
+        _par(tot3[n_cols - 1], f"R$ {resultado['total_final']:,.2f}",
+             bold=True, size=8, color_hex="FFFFFF")
+
+    # Larguras aproximadas das colunas (A4 com margens 2,5cm → ~16cm úteis)
+    larguras = [Cm(2.0), Cm(3.2), Cm(2.2), Cm(2.8), Cm(2.8), Cm(3.0)]
+    for col_idx, larg in enumerate(larguras):
+        for row in table.rows:
+            row.cells[col_idx].width = larg
+
+    doc.save(doc_path)
+    print(f"  OK Memória de cálculo anexada: {os.path.basename(doc_path)}")

@@ -69,6 +69,46 @@ def _parcela_price(pv: float, taxa: float, n: int) -> float:
     return pv * (taxa * (1 + taxa) ** n) / ((1 + taxa) ** n - 1)
 
 
+def calcular_m6a(dados: dict) -> dict:
+    """
+    M6a — Auditoria de Conformidade Contratual.
+
+    Não há recálculo de parcelas: o perito audita se o banco aplicou
+    os parâmetros do próprio contrato e compara com a taxa BACEN.
+    Retorna os dados organizados para preencher o template M6a.
+    """
+    avisos = []
+
+    saldo = _parse_float(dados.get("saldo_devedor"))
+    if saldo is None:
+        avisos.append("Saldo devedor não identificado. Informe manualmente.")
+        saldo = 0.0
+
+    taxa_banco  = _parse_pct(dados.get("juros_remuneratorios"))
+    taxa_mora   = _parse_pct(dados.get("juros_moratorios"))
+    taxa_bacen  = dados.get("taxa_mercado_bacen")  # texto livre (ex: "34,56% ao ano")
+
+    if taxa_banco is None:
+        avisos.append("Taxa de juros remuneratórios contratual não identificada.")
+
+    return {
+        "modelo":              "M6a",
+        "saldo_devedor":       saldo,
+        "taxa_banco":          taxa_banco,
+        "taxa_mora":           taxa_mora,
+        "taxa_bacen":          taxa_bacen,
+        "numero_contrato":     dados.get("numero_contrato"),
+        "tipo_contrato":       dados.get("tipo_contrato"),
+        "data_emissao":        dados.get("data_emissao_contrato"),
+        "data_saldo":          dados.get("data_saldo"),
+        "conclusao_texto":     dados.get("conclusao_texto"),
+        "analise_saldo":       dados.get("analise_saldo_devedor"),
+        "avisos":              avisos,
+        # M6a não gera planilha de parcelas — perito usa Demonstrativo do banco
+        "planilha":            [],
+    }
+
+
 def calcular_m6(dados: dict) -> dict:
     """
     Cálculos para contrato bancário (M6a/M6b/M6c).
