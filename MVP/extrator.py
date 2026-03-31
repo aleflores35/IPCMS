@@ -325,14 +325,14 @@ def _campos_criticos_efetivos(dados: dict) -> list:
 
 
 def _chamar_opus(prompt: str, label: str) -> dict:
-    """Envia prompt ao Claude 3.5 Sonnet (melhor custo-beneficio) com retry."""
+    """Envia prompt ao Claude Sonnet 4.6 com retry."""
     client = anthropic.Anthropic()
     print(f"  [Sonnet] Enviando {label} ({len(prompt):,} chars)...")
 
     for tentativa in range(4):
         try:
             response = client.messages.create(
-                model="claude-3-5-sonnet-latest",
+                model="claude-sonnet-4-6",
                 max_tokens=4096,
                 messages=[{"role": "user", "content": prompt}]
             )
@@ -358,13 +358,13 @@ def _chamar_opus(prompt: str, label: str) -> dict:
 
 
 def _chamar_gemini(prompt: str, label: str) -> dict:
-    """Envia prompt ao Gemini 1.5 Flash. Retorna dict parseado do JSON."""
+    """Envia prompt ao Gemini 2.5 Flash. Retorna dict parseado do JSON."""
     if not _gemini_key:
         raise EnvironmentError("GEMINI_API_KEY nao definida — necessaria para processos grandes")
-    
-    print(f"  [Gemini 1.5 Flash] Enviando {label} ({len(prompt):,} chars)...")
-    
-    model = genai.GenerativeModel("gemini-1.5-flash") # gemini-1.5-flash is preferred, -latest as alternative if needed
+
+    print(f"  [Gemini 2.5 Flash] Enviando {label} ({len(prompt):,} chars)...")
+
+    model = genai.GenerativeModel("gemini-2.5-flash")
     
     try:
         response = model.generate_content(
@@ -459,27 +459,61 @@ registre em "paginas_criticas_ausentes".
     # ------------------------------------------------------------------ #
     # Etapa 2: Opus/Gemini pass 1 — extracao completa das paginas criticas #
     # ------------------------------------------------------------------ #
-    # Divide em chunks de 600k chars (~150k tokens) para seguranca e precisao
-    MAX_CHARS_CHUNK = 600_000
-    
+    # Chunking SEGURO para documentos juridicos:
+    # - Divide SEMPRE por pagina completa (marcador "[nome_pdf - Pagina N]")
+    # - Nunca quebra uma pagina no meio (risco de fracionar decisao judicial)
+    # - Limite conservador: 500k chars (~125k tokens) com margem de seguranca
+    MAX_CHARS_CHUNK = 500_000
+
+    def _dividir_em_chunks_por_pagina(texto_completo: str) -> list[str]:
+        """
+        Divide o texto em chunks respeitando limites de pagina.
+        Cada pagina inicia com '[' e contem o marcador de numero.
+        Nunca fraciona uma pagina entre dois chunks.
+        """
+        if len(texto_completo) <= MAX_CHARS_CHUNK:
+            return [texto_completo]
+
+        # Divide nas quebras de pagina (marcador "[nome - Pagina N]" ou "[Pagina N]")
+        # Lookahead split produz elemento vazio no inicio — filtrar com strip
+        import re as _re
+        partes = [p for p in _re.split(r'(?=\[[^\]]*[Pp]ag[^\]]*\d+[^\]]*\])', texto_completo) if p.strip()]
+        # Fallback: marcador simples
+        if len(partes) <= 1:
+            partes = [p for p in _re.split(r'(?=\[Página \d+\])', texto_completo) if p.strip()]
+        if len(partes) <= 1:
+            # Ultimo recurso: divide em blocos de MAX_CHARS_CHUNK sem quebrar linha
+            partes = []
+            inicio = 0
+            while inicio < len(texto_completo):
+                fim = inicio + MAX_CHARS_CHUNK
+                if fim < len(texto_completo):
+                    # Recua ate a ultima quebra de linha
+                    quebra = texto_completo.rfind('\n', inicio, fim)
+                    fim = quebra if quebra > inicio else fim
+                partes.append(texto_completo[inicio:fim])
+                inicio = fim
+
+        chunks = []
+        atual = []
+        len_atual = 0
+        for parte in partes:
+            if len_atual + len(parte) > MAX_CHARS_CHUNK and atual:
+                chunks.append("".join(atual))
+                atual = [parte]
+                len_atual = len(parte)
+            else:
+                atual.append(parte)
+                len_atual += len(parte)
+        if atual:
+            chunks.append("".join(atual))
+
+        return chunks
+
     def _extrair_com_chunking(texto_completo, schema_json_local, label_local):
-        chunks_local = []
-        if len(texto_completo) > MAX_CHARS_CHUNK:
-            partes_local = texto_completo.split("\n\n")
-            atual_local = []
-            len_atual_local = 0
-            for p in partes_local:
-                if len_atual_local + len(p) > MAX_CHARS_CHUNK and atual_local:
-                    chunks_local.append("\n\n".join(atual_local))
-                    atual_local = [p]
-                    len_atual_local = len(p)
-                else:
-                    atual_local.append(p)
-                    len_atual_local += len(p)
-            if atual_local:
-                chunks_local.append("\n\n".join(atual_local))
-        else:
-            chunks_local = [texto_completo]
+        chunks_local = _dividir_em_chunks_por_pagina(texto_completo)
+        if len(chunks_local) > 1:
+            print(f"  Contexto dividido em {len(chunks_local)} chunks (preservando integridade de paginas)")
 
         dados_consolidados_local = {}
         for i, chunk in enumerate(chunks_local):
@@ -501,9 +535,16 @@ DOCUMENTOS DO PROCESSO:
 {chunk}
 
 Retorne o JSON:"""
-            
+
             res_chunk = _chamar_llm(prompt, chunk_label)
-            
+
+            # Detecta retorno vazio (ex: timeout Gemini que retornou {})
+            campos_preenchidos = sum(1 for v in res_chunk.values() if v is not None)
+            if campos_preenchidos == 0:
+                print(f"  AVISO CRITICO: {chunk_label} retornou dados vazios — "
+                      f"verificar conectividade/API. Chunk ignorado na consolidacao.")
+                continue
+
             # Mescla inteligente: preenche nulls com dados novos
             if not dados_consolidados_local:
                 dados_consolidados_local = res_chunk
@@ -511,12 +552,18 @@ Retorne o JSON:"""
                 for k, v in res_chunk.items():
                     if v and not dados_consolidados_local.get(k):
                         dados_consolidados_local[k] = v
-                    # Listas: estende se for o caso (ex: quesitos_extraidos)
+                    # Listas: estende sem duplicar (quesitos, incertezas)
                     elif isinstance(v, list) and isinstance(dados_consolidados_local.get(k), list):
                         for item in v:
                             if item not in dados_consolidados_local[k]:
                                 dados_consolidados_local[k].append(item)
-        
+
+        if not dados_consolidados_local:
+            raise ValueError(
+                f"ERRO CRITICO: Nenhum chunk de '{label_local}' retornou dados validos. "
+                "Verifique a API e tente novamente."
+            )
+
         return dados_consolidados_local
 
     print(f"\n  [Pass 1] Inicio da extracao ({len(contexto_pass1):,} chars de paginas criticas)")

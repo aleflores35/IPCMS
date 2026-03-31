@@ -385,8 +385,15 @@ def anexar_memoria_calculo(doc_path: str, resultado: dict):
     """
     Adiciona a memória de cálculo mensal ao final do .docx do laudo.
 
-    Suporta M1 (poupança). Para outros modelos futuros, expande aqui.
+    Suporta M1 (poupança com dados calculados automaticamente).
+    Modelos em modo manual (M2, M5) não têm dados para anexar.
     """
+    modo = resultado.get("modo", "")
+
+    # Só anexa para modelos com cálculo automático — modo manual não tem dados
+    if modo == "manual":
+        return
+
     planilha = resultado.get("planilha", [])
     if not planilha:
         return

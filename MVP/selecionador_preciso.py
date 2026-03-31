@@ -39,7 +39,7 @@ def extrair_resumo_pagina(caminho_pdf: str, num_pagina: int, max_chars: int = 15
 def validar_paginas_com_claude(
     caminho_pdf: str,
     paginas_indices: List[int],
-    model: str = "claude-3-5-sonnet-latest"
+    model: str = "claude-sonnet-4-6"
 ) -> Dict[int, Dict]:
     """Envia resumos das páginas para Claude validar relevância."""
     validacoes = {}
@@ -109,77 +109,105 @@ Retorne um JSON array com a validação de cada página (nesta ordem exata):
 def validar_tier_secundario_gemini(textos_secundarios: dict) -> dict:
     """
     Usa Gemini Flash (1M tokens) para classificar paginas secundarias em lotes.
-    Lotes de 250 paginas garantem que nao estoure o limite de tokens (~1M).
+
+    Lotes de 60 paginas (~180k chars) para evitar timeouts 504.
+    Retry automatico em caso de falha (ate 3 tentativas por lote).
+    Fallback SEGURO em caso de erro persistente: marca como "critica"
+    para nao perder paginas potencialmente importantes em documentos juridicos.
     """
     if not textos_secundarios:
         return {}
 
     if not _gemini_key:
-        print("  AVISO: Gemini API Key nao encontrada. Mantendo secundarias como estao.")
-        return {idx: "secundaria" for idx in textos_secundarios}
+        print("  AVISO: Gemini API Key nao encontrada. Promovendo secundarias para criticas (seguro).")
+        return {idx: "critica" for idx in textos_secundarios}
 
     indices = sorted(textos_secundarios.keys())
-    model = genai.GenerativeModel("gemini-1.5-flash") # try 1.5-flash, fallback if needed
+    model = genai.GenerativeModel("gemini-2.5-flash")
     resultado_final = {}
 
-    TAMANHO_LOTE = 100
+    TAMANHO_LOTE = 60   # 60 pag x ~3000 chars = ~180k chars — seguro contra timeout 504
+    MAX_CHARS_PAGINA = 2500   # limita cada pagina para controlar tamanho do lote
     lotes = [indices[i:i + TAMANHO_LOTE] for i in range(0, len(indices), TAMANHO_LOTE)]
-    
+
     if len(lotes) > 1:
-        print(f"      [Gemini] Classificando {len(indices)} paginas em {len(lotes)} lotes ({TAMANHO_LOTE} fls/lote)...")
+        print(f"  [Gemini Flash] Classificando {len(indices)} paginas em {len(lotes)} lotes ({TAMANHO_LOTE} pag/lote)...")
+    else:
+        print(f"  [Gemini Flash] Lote: {len(lote_indices := lotes[0])} paginas ({sum(len(textos_secundarios[i][:MAX_CHARS_PAGINA]) for i in lote_indices):,} chars)...")
+
+    _map_str_to_key = {str(k): k for k in textos_secundarios.keys()}
 
     for n_lote, lote_indices in enumerate(lotes):
-        # Limita cada trecho a 3000 chars para ser ultra-seguro (total lote ~300k chars)
-        contexto_lote = "\n\n".join([f"--- ID {idx} ---\n{textos_secundarios[idx][:3000]}" for idx in lote_indices])
-        
+        chars_lote = sum(len(textos_secundarios[i][:MAX_CHARS_PAGINA]) for i in lote_indices)
+        if len(lotes) > 1:
+            print(f"  [Gemini Flash] Lote {n_lote+1}/{len(lotes)}: {len(lote_indices)} paginas ({chars_lote:,} chars)...")
+
+        contexto_lote = "\n\n".join([
+            f"--- ID {idx} ---\n{textos_secundarios[idx][:MAX_CHARS_PAGINA]}"
+            for idx in lote_indices
+        ])
+
         prompt = f"""Você recebeu trechos de páginas de um processo judicial brasileiro para perícia contábil.
 Classifique cada página em uma categoria:
 
 "critica"    — nomeação perito, decisão judicial, quesitos, parâmetros de cálculo,
                índices de correção (IPC, INPC, BTNF, TR, IGP-M), dados financeiros
-               (saldos, extratos, contratos, cédulas rurais, PASEP, poupança).
+               (saldos, extratos, demonstrativos, contratos, cédulas rurais, PASEP,
+               poupança, comissão de permanência, mora descaracterizada, anatocismo).
 
-"secundaria" — contexto de suporte (histórico processual, procurações, intimações)
-               mas SEM dados críticos acima.
+"secundaria" — contexto de suporte (histórico processual, procurações, intimações,
+               contestações) mas SEM dados críticos acima.
 
-"baixa"      — certidões, publicações, capas, termos de juntada, páginas formais.
+"baixa"      — certidões, publicações, capas, termos de juntada, páginas formais,
+               despachos de mero expediente, carimbos.
 
 PÁGINAS A CLASSIFICAR:
 {contexto_lote}
 
-Retorne APENAS um JSON array com os campos 'idx', 'tier' e 'motivo'. 
-Retorne exatamente {len(lote_indices)} itens na ordem recebida:
+Retorne APENAS um JSON array. Exatamente {len(lote_indices)} itens:
 [
-  {{"idx": "NUMERO_ID", "tier": "critica"|"secundaria"|"baixa", "motivo": "..."}},
+  {{"idx": "NUMERO_ID", "tier": "critica"|"secundaria"|"baixa", "motivo": "breve justificativa"}},
   ...
 ]"""
-        try:
-            # Configuração de segurança e resposta JSON
-            response = model.generate_content(
-                prompt,
-                generation_config=genai.GenerationConfig(
-                    response_mime_type="application/json",
-                )
-            )
-            
-            texto_res = response.text
-            items = json.loads(texto_res)
-            
-            for item in items:
-                idx = item.get("idx")
-                tier = item.get("tier")
-                # Tenta converter idx para o tipo original (se era int no dict)
-                if str(idx) in [str(k) for k in textos_secundarios.keys()]:
-                    # Procura a chave original que corresponde ao stringificado
-                    chave_original = next(k for k in textos_secundarios.keys() if str(k) == str(idx))
-                    resultado_final[chave_original] = tier
-        except Exception as e:
-            print(f"      ERRO Gemini lote {n_lote+1}: {e}")
 
-    # Fallback para qualquer pagina nao processada no lote
+        sucesso = False
+        for tentativa in range(3):
+            try:
+                import time as _time
+                response = model.generate_content(
+                    prompt,
+                    generation_config=genai.GenerationConfig(
+                        response_mime_type="application/json",
+                    )
+                )
+                items = json.loads(response.text)
+                for item in items:
+                    idx_str = str(item.get("idx"))
+                    tier = item.get("tier")
+                    if tier not in ("critica", "secundaria", "baixa"):
+                        tier = "secundaria"
+                    chave = _map_str_to_key.get(idx_str)
+                    if chave is not None:
+                        resultado_final[chave] = tier
+                sucesso = True
+                break
+            except Exception as e:
+                espera = 15 * (tentativa + 1)
+                print(f"  AVISO Gemini erro: {e} — lote {n_lote+1} tentativa {tentativa+1}/3 (aguardando {espera}s)")
+                if tentativa < 2:
+                    _time.sleep(espera)
+
+        if not sucesso:
+            # Fallback seguro: promove para critica (nao perde paginas importantes)
+            print(f"  AVISO: Lote {n_lote+1} falhou todas as tentativas — promovendo para CRITICA (seguro).")
+            for idx in lote_indices:
+                if idx not in resultado_final:
+                    resultado_final[idx] = "critica"
+
+    # Fallback para qualquer pagina nao processada
     for idx in indices:
         if idx not in resultado_final:
-            resultado_final[idx] = "secundaria"
+            resultado_final[idx] = "critica"  # seguro: nunca perde pagina importante
 
     return resultado_final
 
