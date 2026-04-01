@@ -11,14 +11,14 @@ import os
 import fitz  # PyMuPDF
 import json
 import anthropic
-import google.generativeai as genai
+import google.genai as genai
+from google.genai import types as genai_types
 from dotenv import load_dotenv
 from typing import List, Dict, Tuple
 
 load_dotenv()
 _gemini_key = os.environ.get("GEMINI_API_KEY")
-if _gemini_key:
-    genai.configure(api_key=_gemini_key)
+_gemini_client = genai.Client(api_key=_gemini_key) if _gemini_key else None
 
 SCHEMA_VALIDACAO = {
     "é_relevante": "true se a página contém dados críticos para o laudo pericial, false caso contrário",
@@ -118,12 +118,11 @@ def validar_tier_secundario_gemini(textos_secundarios: dict) -> dict:
     if not textos_secundarios:
         return {}
 
-    if not _gemini_key:
+    if not _gemini_client:
         print("  AVISO: Gemini API Key nao encontrada. Promovendo secundarias para criticas (seguro).")
         return {idx: "critica" for idx in textos_secundarios}
 
     indices = sorted(textos_secundarios.keys())
-    model = genai.GenerativeModel("gemini-2.5-flash")
     resultado_final = {}
 
     TAMANHO_LOTE = 60   # 60 pag x ~3000 chars = ~180k chars — seguro contra timeout 504
@@ -174,11 +173,12 @@ Retorne APENAS um JSON array. Exatamente {len(lote_indices)} itens:
         for tentativa in range(3):
             try:
                 import time as _time
-                response = model.generate_content(
-                    prompt,
-                    generation_config=genai.GenerationConfig(
+                response = _gemini_client.models.generate_content(
+                    model="gemini-2.5-flash",
+                    contents=prompt,
+                    config=genai_types.GenerateContentConfig(
                         response_mime_type="application/json",
-                    )
+                    ),
                 )
                 items = json.loads(response.text)
                 for item in items:

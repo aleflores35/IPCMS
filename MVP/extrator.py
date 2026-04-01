@@ -6,15 +6,15 @@ import os
 import json
 import time
 import anthropic
-import google.generativeai as genai
+import google.genai as genai
+from google.genai import types as genai_types
 from dotenv import load_dotenv
 from selecionador_preciso import processar_pdf_preciso, validar_tier_secundario_gemini
 from selecionador_inteligente import classificar_paginas_3_tiers
 
 load_dotenv()
 _gemini_key = os.environ.get("GEMINI_API_KEY")
-if _gemini_key:
-    genai.configure(api_key=_gemini_key)
+_gemini_client = genai.Client(api_key=_gemini_key) if _gemini_key else None
 
 # Roteamento de LLMs:
 #   <= SONNET_MAX_CHARS → Sonnet 4.6  (precisão jurídica, custo médio)
@@ -360,19 +360,18 @@ def _chamar_sonnet(prompt: str, label: str) -> dict:
 
 def _chamar_gemini(prompt: str, label: str) -> dict:
     """Envia prompt ao Gemini 2.5 Flash. Retorna dict parseado do JSON."""
-    if not _gemini_key:
+    if not _gemini_client:
         raise EnvironmentError("GEMINI_API_KEY nao definida — necessaria para processos grandes")
 
     print(f"  [Gemini 2.5 Flash] Enviando {label} ({len(prompt):,} chars)...")
 
-    model = genai.GenerativeModel("gemini-2.5-flash")
-    
     try:
-        response = model.generate_content(
-            prompt,
-            generation_config=genai.GenerationConfig(
+        response = _gemini_client.models.generate_content(
+            model="gemini-2.5-flash",
+            contents=prompt,
+            config=genai_types.GenerateContentConfig(
                 response_mime_type="application/json",
-            )
+            ),
         )
         
         texto_resposta = response.text.strip()
