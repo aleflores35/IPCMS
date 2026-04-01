@@ -34,20 +34,48 @@ PALAVRAS_CHAVE_QUESITOS = [
 ]
 
 PALAVRAS_CHAVE_DADOS_FINANCEIROS = [
+    # Extratos e contas
     "extrato bancário",
     "extrato de conta",
-    "saldo",
+    "demonstrativo de conta",
+    "conta vinculada",
     "movimentação",
-    "débito",
-    "crédito",
+    "saldo devedor",
+    "saldo credor",
+    # Contratos bancários (M6a/M6b/M6c)
     "contrato de abertura",
     "contrato de crédito",
+    "abertura de crédito",
+    "capital de giro",
+    "capital-utilização",
+    "comissão de permanência",
+    "juros remuneratórios",
+    "juros moratórios",
+    "capitalização",
+    "anatocismo",
+    "taxa aplicada",
+    "amortização",
+    "tabela price",
+    # Mora descaracterizada (M6b)
+    "mora descaracterizada",
+    "mora cumulada",
+    # Cédulas rurais (M3/M4/M5)
     "cédula rural",
+    "cédula de crédito",
+    "cédula pignoratícia",
+    "securitização",
+    "pesa",
+    "recoop",
+    # Poupança/PASEP (M1/M2)
     "poupança",
-    "pasep",
     "caderneta",
+    "pasep",
     "aplicação",
     "rendimento",
+    # Ação de exigir contas (M8)
+    "exigir contas",
+    "prestação de contas",
+    "descontos não autorizados",
 ]
 
 PALAVRAS_CHAVE_INDICES = [
@@ -56,11 +84,18 @@ PALAVRAS_CHAVE_INDICES = [
     "igpm",
     "btnf",
     "ufir",
+    "ipc",
     "tr",
     "taxa de juros",
     "juros",
     "taxa média",
+    "taxa média de mercado",
+    "taxa pactuada",
+    "bacen",
+    "banco central",
     "overnight",
+    "plano verão",
+    "plano collor",
 ]
 
 
@@ -241,13 +276,15 @@ def classificar_paginas_3_tiers(caminho_pdf: str) -> dict:
         textos[i] = texto
         scores[i] = score_total
 
-        # Tier CRITICA: Score >= 5 OU Obrigatoria
-        if score_total >= 5 or i in obrigatorias:
+        # Tier CRITICA: Score >= 4 OU Obrigatoria
+        # Threshold conservador: documentos jurídicos exigem máxima cobertura.
+        # Score 4 = ex: 1 palavra financeira (3) + 1 índice (2) — página de contrato sem keyword exata.
+        if score_total >= 4 or i in obrigatorias:
             criticas.append(i)
-        elif 2 <= score_total < 5:
+        elif 2 <= score_total < 4:
             secundarias.append(i)
         else:
-            # score 0-1 e nao obrigatoria
+            # score 0-1 e nao obrigatoria: certidões, publicações, capas
             baixas.append(i)
 
     doc.close()

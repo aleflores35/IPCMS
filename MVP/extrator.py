@@ -16,9 +16,10 @@ _gemini_key = os.environ.get("GEMINI_API_KEY")
 if _gemini_key:
     genai.configure(api_key=_gemini_key)
 
-# Limite de chars para usar Opus. Acima disso usa Gemini automaticamente.
-# 30k tokens/min / ~4 chars por token = ~120k chars por chamada com margem
-OPUS_MAX_CHARS = 120_000
+# Roteamento de LLMs:
+#   <= SONNET_MAX_CHARS → Sonnet 4.6  (precisão jurídica, custo médio)
+#   >  SONNET_MAX_CHARS → Gemini 2.5 Flash (contexto 1M tokens, barato, para processos grandes)
+SONNET_MAX_CHARS = 120_000
 
 # Schema de extração — campos que Claude deve tentar extrair do processo
 SCHEMA = {
@@ -324,15 +325,15 @@ def _campos_criticos_efetivos(dados: dict) -> list:
     return CAMPOS_CRITICOS + extras
 
 
-def _chamar_opus(prompt: str, label: str) -> dict:
-    """Envia prompt ao Claude Sonnet 4.6 com retry."""
+def _chamar_sonnet(prompt: str, label: str) -> dict:
+    """Envia prompt ao Claude Opus 4.6 com retry. Usado para precisão jurídica máxima."""
     client = anthropic.Anthropic()
-    print(f"  [Sonnet] Enviando {label} ({len(prompt):,} chars)...")
+    print(f"  [Opus] Enviando {label} ({len(prompt):,} chars)...")
 
     for tentativa in range(4):
         try:
             response = client.messages.create(
-                model="claude-sonnet-4-6",
+                model="claude-opus-4-6",
                 max_tokens=4096,
                 messages=[{"role": "user", "content": prompt}]
             )
@@ -394,20 +395,21 @@ def _chamar_gemini(prompt: str, label: str) -> dict:
 
 def _chamar_llm(prompt: str, label: str) -> dict:
     """
-    Roteador: usa Opus para prompts pequenos, Gemini para prompts grandes.
-    Criterio: OPUS_MAX_CHARS (120k chars ~ 30k tokens, dentro do rate limit).
+    Roteador de LLMs por tamanho de contexto:
+      <= 120k chars → Opus 4.6        (precisão jurídica máxima — extração crítica)
+      >  120k chars → Gemini 2.5 Flash (contexto 1M tokens — processos grandes)
     """
-    if len(prompt) <= OPUS_MAX_CHARS:
-        return _chamar_opus(prompt, label)
+    if len(prompt) <= SONNET_MAX_CHARS:
+        return _chamar_sonnet(prompt, label)
     else:
-        print(f"  Contexto grande ({len(prompt):,} chars) — usando Gemini 1.5 Flash")
+        print(f"  Contexto grande ({len(prompt):,} chars) — usando Gemini 2.5 Flash")
         return _chamar_gemini(prompt, label)
 
 
 def extrair_dados(pasta: str) -> dict:
     """
     Pipeline 2-pass: PDFs -> tiers heuristicos -> Gemini refina secundarias
-    -> Opus pass 1 (criticas) -> Opus pass 2 se necessario (secundarias).
+    -> Sonnet/Gemini pass 1 (criticas) -> Sonnet/Gemini pass 2 se necessario (secundarias).
 
     Nunca inventa dados. Campos nao encontrados ficam null.
     Campos criticos ainda nulos apos ambos os passes sao listados em
@@ -580,11 +582,11 @@ Retorne o JSON:"""
         print(f"    Campos: {', '.join(campos_nulos_pass1)}")
 
     # ------------------------------------------------------------------ #
-    # Etapa 4: Opus pass 2 — busca focada nas paginas secundarias         #
+    # Etapa 4: Pass 2 — busca focada nas paginas secundarias (Sonnet ou Gemini) #
     # ------------------------------------------------------------------ #
     if campos_nulos_pass1 and tiers["secundarias"]:
         contexto_pass2 = "\n\n".join(tiers["secundarias"].values())
-        print(f"\n  [Pass 2] Opus - busca focada ({len(contexto_pass2):,} chars de paginas secundarias)")
+        print(f"\n  [Pass 2] busca focada ({len(contexto_pass2):,} chars de paginas secundarias)")
         print(f"    Campos alvo: {', '.join(campos_nulos_pass1)}")
 
         schema_focado = {c: SCHEMA[c] for c in campos_nulos_pass1 if c in SCHEMA}

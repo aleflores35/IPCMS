@@ -2,13 +2,13 @@
 main.py — Pipeline principal do MVP IPC-MS.
 
 Fluxo completo:
-  1. Lê PDFs da pasta do processo
-  2. Claude extrai dados estruturados
-  3. Classifica o modelo de cálculo (M1-M8)
-  4. Gera Documento de Parâmetros (.docx) — para validação
-  5. Executa cálculos conforme o modelo
-  6. Gera planilha Excel com os cálculos (.xlsx)
-  7. Preenche o template Word do laudo (.docx)
+  1. Captura & Sincronização (Lê PDFs)
+  2. Extração de Dados (Claude API)
+  3. Classificação & Árvore de Decisão
+  4. Validação de Parâmetros (.docx)
+  5. Pipeline de Fluxo (Executa cálculos automaticamente)
+  6. Geração de Memória de Cálculo (.xlsx)
+  7. Orquestração Final (Preenche template Word)
 
 Uso:
   python main.py <pasta_do_processo>
@@ -109,7 +109,7 @@ def processar(pasta_processo: str, so_parametros: bool = False, simular: bool = 
     templates_dir = validar_ambiente()
 
     # ── ETAPA 1: Extração via Claude ──────────────────────────────────────────
-    print(f"\n[1/6] {prefixo}Extraindo dados do processo (Claude API)...")
+    print(f"\n[1/7] Extraindo dados do processo (Claude API)...")
     pdfs = sorted([f for f in os.listdir(pasta) if f.lower().endswith(".pdf")])
     dados = extrator.extrair_dados(pasta)
 
@@ -120,11 +120,11 @@ def processar(pasta_processo: str, so_parametros: bool = False, simular: bool = 
     print(f"  -> Dados salvos em: {dados_path}")
 
     # ── ETAPA 2: Classificação do modelo ─────────────────────────────────────
-    print(f"\n[2/6] Classificando modelo de cálculo...")
+    print(f"\n[2/7] Classificando modelo de cálculo...")
     modelo, template_nome = classificador.classificar(dados)
 
     # ── ETAPA 3: Documento de Parâmetros ─────────────────────────────────────
-    print(f"\n[3/6] Gerando Documento de Parâmetros...")
+    print(f"\n[3/7] Gerando Documento de Parâmetros...")
     params_path = parametros.gerar_documento_parametros(
         dados=dados,
         modelo=modelo,
@@ -141,8 +141,8 @@ def processar(pasta_processo: str, so_parametros: bool = False, simular: bool = 
         print(f"{'='*60}\n")
         return params_path
 
-    # ── ETAPA 4: Cálculos ─────────────────────────────────────────────────────
-    print(f"\n[4/6] Executando cálculos ({modelo})...")
+    # ── ETAPA 4: Pipeline de Fluxo ────────────────────────────────────────────
+    print(f"\n[4/7] Acionando Pipeline de Fluxo ({modelo})...")
     resultado_calculo = executar_calculo(modelo, dados)
 
     if resultado_calculo:
@@ -156,8 +156,8 @@ def processar(pasta_processo: str, so_parametros: bool = False, simular: bool = 
             json.dump(resultado_calculo, f, ensure_ascii=False, indent=2, default=str)
         print(f"  -> Cálculos salvos em: {calc_path}")
 
-    # ── ETAPA 5: Planilha Excel ───────────────────────────────────────────────
-    print(f"\n[5/6] Gerando planilha Excel...")
+    # ── ETAPA 5: Memória de Cálculo (Excel) ──────────────────────────────────
+    print(f"\n[5/7] Gerando memória de cálculo (Excel)...")
     if resultado_calculo:
         excel_path = gerador_excel.gerar_excel(
             resultado=resultado_calculo,
@@ -173,8 +173,8 @@ def processar(pasta_processo: str, so_parametros: bool = False, simular: bool = 
         print(f"  AVISO: Planilha não gerada — cálculos não disponíveis.")
         excel_path = None
 
-    # ── ETAPA 6: Laudo Word ───────────────────────────────────────────────────
-    print(f"\n[6/6] Preenchendo template do laudo...")
+    # ── ETAPA 6: Orquestração Word ────────────────────────────────────────────
+    print(f"\n[6/7] Orquestrando preenchimento final...")
     template_path = os.path.join(templates_dir, template_nome)
     if not os.path.exists(template_path):
         fallback = os.path.join(templates_dir, "TEMPLATE_M6_CONTRATO.docx")

@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Proposta Comercial Premium | SOVEREIGN SUITE - IPC-MS</title>
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Animate On Scroll -->
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'deep-navy': '#000B18',
+                        'space-blue': '#001A33',
+                        'deep-blue': '#002A5A',
+                        'soft-violet': '#6366F1',
+                        'accent-cyan': '#00F2FF',
+                        'glass-white': 'rgba(255, 255, 255, 0.1)',
+                    },
+                    fontFamily: {
+                        'sans': ['Inter', 'sans-serif'],
+                        'display': ['Outfit', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        html {
+            scroll-behavior: smooth;
+        }
+        body {
+            background: #000B18;
+            color: #ffffff;
+            overflow-x: hidden;
+        }
+
+        .mesh-gradient {
+            border-radius: 9999px;
+            filter: blur(80px);
+            opacity: 0.15;
+            z-index: -1;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(at 0% 0%, rgba(0, 42, 90, 0.4) 0px, transparent 50%),
+                radial-gradient(at 100% 0%, rgba(99, 102, 241, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(0, 242, 255, 0.1) 0px, transparent 50%),
+                radial-gradient(at 0% 100%, rgba(0, 11, 24, 1) 0px, transparent 50%);
+            z-index: -2;
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.02);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .glass-premium {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.01) 100%);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.8);
+        }
+
+        .neon-shadow {
+            box-shadow: 0 0 30px rgba(0, 242, 255, 0.2);
+        }
+
+        .hover-glow:hover {
+            box-shadow: 0 0 50px rgba(0, 242, 255, 0.25);
+            border-color: rgba(0, 242, 255, 0.4);
+            transform: translateY(-8px);
+            transition: all 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        .gradient-text {
+            background: linear-gradient(90deg, #ffffff, #00F2FF, #8B5CF6, #ffffff);
+            background-size: 300% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: gradient-flow 8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+        }
+
+        @keyframes gradient-flow {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .hero-title {
+            font-size: clamp(3rem, 10vw, 8rem);
+            line-height: 0.9;
+            letter-spacing: -0.04em;
+        }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #000B18; }
+        ::-webkit-scrollbar-thumb { background: #1E293B; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #00F2FF; }
+
+        .fui-grid {
+            background-image: radial-gradient(rgba(0, 242, 255, 0.1) 1px, transparent 1px);
+            background-size: 30px 30px;
+        }
+
+        .circuit-line {
+            position: absolute;
+            background: linear-gradient(90deg, transparent, rgba(0, 242, 255, 0.5), transparent);
+            height: 1px;
+            width: 100%;
+            animation: circuit-slide 3s linear infinite;
+        }
+
+        @keyframes circuit-slide {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        .node-pulse {
+            position: relative;
+        }
+        .node-pulse::after {
+            content: '';
+            position: absolute;
+            inset: -4px;
+            border: 1px solid rgba(0, 242, 255, 0.3);
+            border-radius: inherit;
+            animation: node-ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+        }
+
+        @keyframes node-ping {
+            0% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(1.5); opacity: 0; }
+        }
+
+        /* Validation & Preview Styles */
+        .input-error {
+            border-color: #ef4444 !important;
+            animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+            background: rgba(239, 68, 68, 0.05) !important;
+        }
+
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
+        }
+
+        .contract-preview-box {
+            scrollbar-width: thin;
+            scrollbar-color: rgba(25, 255, 255, 0.2) transparent;
+        }
+        .contract-preview-box::-webkit-scrollbar {
+            width: 4px;
+        }
+        .contract-preview-box::-webkit-scrollbar-thumb {
+            background: rgba(25, 255, 255, 0.2);
+            border-radius: 10px;
+        }
+
+        .pix-card {
+            background: linear-gradient(135deg, rgba(25, 255, 255, 0.05) 0%, rgba(139, 92, 246, 0.05) 100%);
+            border: 1px solid rgba(25, 255, 255, 0.1);
+        }
+    </style>
+</head>
+    <div class="mesh-gradient"></div>
+
+    <!-- Nav -->
+    <nav class="fixed top-0 w-full z-50 glass border-b border-white/5">
+        <div class="max-w-7xl mx-auto px-8 py-5 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 bg-accent-cyan rounded-xl flex items-center justify-center neon-shadow">
+                    <i data-lucide="shield-check" class="text-deep-navy w-6 h-6"></i>
+                </div>
+                <div class="flex flex-col leading-none">
+                    <span class="font-display font-black text-xl tracking-tighter uppercase italic">SOVEREIGN <span class="text-accent-cyan">SUITE</span></span>
+                    <span class="text-[9px] text-gray-400 font-bold tracking-[0.2em] uppercase">Soberania Tecnológica</span>
+                </div>
+            </div>
+            <div class="hidden lg:flex space-x-10 font-semibold text-[10px] text-gray-500 uppercase tracking-[0.3em]">
+                <a href="#pipeline" class="hover:text-accent-cyan transition">Engrenagens</a>
+                <a href="#agentes" class="hover:text-accent-cyan transition">Os Agentes</a>
+                <a href="#dashboards" class="hover:text-accent-cyan transition">O Portal</a>
+                <a href="#investimento" class="hover:text-accent-cyan transition">Assets</a>
+            </div>
+            <div class="flex items-center space-x-4">
+                <span class="text-[10px] font-bold text-gray-600 hidden sm:block">SISTEMA ATIVO: <span class="text-accent-cyan">STABLE CLOUD</span></span>
+                <div class="w-2 h-2 bg-accent-cyan rounded-full animate-pulse shadow-[0_0_10px_#00F2FF]"></div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero -->
+    <header class="relative pt-44 pb-24 px-8 overflow-hidden min-h-screen flex items-center">
+        <div class="max-w-7xl mx-auto grid lg:grid-cols-2 gap-16 items-center">
+            <div data-aos="fade-right">
+                <div class="flex items-center space-x-4 mb-8">
+                    <div class="h-[1px] w-12 bg-accent-cyan/50"></div>
+                    <span class="text-[10px] font-bold text-accent-cyan tracking-[0.5em] uppercase">Exclusivo para: Bruno • IPC-MS</span>
+                </div>
+                <h1 class="font-display font-extrabold hero-title mb-8">
+                    Sovereign <br> <span class="gradient-text italic">Suite.</span>
+                </h1>
+                <p class="text-xl text-gray-300 mb-12 max-w-xl leading-relaxed font-light">
+                    Transforme sua operação em um <strong class="text-white">ecossistema autônomo, seguro e inalcançável</strong>. Onde a Inteligência Artificial encontra a precisão absoluta da Engenharia Judiciária.
+                </p>
+                <div class="flex flex-wrap gap-6">
+                    <a href="#investimento" class="bg-accent-cyan text-deep-navy px-12 py-6 rounded-2xl font-black uppercase text-[10px] tracking-[0.3em] hover:scale-110 transition-all duration-500 shadow-[0_20px_50px_rgba(0,242,255,0.2)] flex items-center justify-center">
+                        Inicializar Soberania
+                    </a>
+                    <a href="#agentes" class="glass border-white/10 px-12 py-6 rounded-2xl font-black uppercase text-[10px] tracking-[0.3em] hover:bg-white/5 transition-all duration-500 flex items-center">
+                        Explorar Agentes
+                    </a>
+                </div>
+            </div>
+            <div class="relative" data-aos="zoom-out">
+                <div class="absolute -inset-10 bg-accent-cyan/10 blur-[100px] animate-pulse"></div>
+                <div class="glass-premium p-4 rounded-[4rem] border-white/20 relative overflow-hidden group">
+                    <img src="./SOVEREIGN_VISION.png" alt="Suite Vision" class="rounded-[3.2rem] w-full transform group-hover:scale-110 transition-transform duration-[2000ms]">
+                    
+                    <!-- Overlay FUI elements -->
+                    <div class="absolute inset-0 fui-grid pointer-events-none opacity-20"></div>
+                    <div class="absolute top-10 right-10 glass px-4 py-2 rounded-full border-accent-cyan/30 flex items-center space-x-2">
+                        <div class="w-1.5 h-1.5 bg-accent-cyan rounded-full animate-ping"></div>
+                        <span class="text-[8px] font-bold tracking-widest text-accent-cyan">MODEL: CLAUDE 3.5 SONNET</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Pipeline Detalhado (The Core) -->
+    <section id="pipeline" class="py-32 px-8">
+        <div class="max-w-5xl mx-auto">
+            <div class="text-center mb-28" data-aos="fade-up">
+                <h2 class="font-display font-black text-4xl md:text-6xl mb-6">Pipeline <span class="text-accent-cyan">Zero To Done</span></h2>
+                <p class="text-gray-400 max-w-lg mx-auto text-sm uppercase tracking-[0.2em] font-bold">O Ciclo de Vida do Processo Automatizado</p>
+            </div>
+
+            <div class="space-y-4 relative">
+                <!-- Timeline Line -->
+                <div class="absolute left-6 md:left-1/2 top-0 bottom-0 w-px bg-white/10 -translate-x-1/2 hidden md:block"></div>
+                
+                <!-- Step 1: Captura -->
+                <div class="relative flex flex-col md:flex-row items-center md:justify-between group" data-aos="fade-up">
+                    <div class="md:w-5/12 text-right hidden md:block pr-12">
+                        <h4 class="text-gray-500 font-bold text-xs uppercase tracking-widest mb-1">Passo 01</h4>
+                        <h3 class="text-xl font-bold text-white mb-2">Captura Projuris</h3>
+                        <p class="text-sm text-gray-400 font-light">Monitoramento automático de negociações e novos processos via API.</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-full glass border-white/20 flex items-center justify-center z-10 group-hover:border-accent-cyan/50 transition relative node-pulse">
+                        <i data-lucide="search" class="w-5 h-5 text-accent-cyan"></i>
+                    </div>
+                    <div class="md:w-5/12 md:pl-12 mt-4 md:mt-0">
+                        <span class="md:hidden text-accent-cyan font-bold text-[10px] tracking-widest uppercase">Passo 01</span>
+                        <h3 class="md:hidden text-lg font-bold mb-2">Captura Projuris</h3>
+                        <div class="text-[10px] font-bold flex space-x-2 text-gray-500">
+                            <span>API CONNECT</span>
+                            <span class="text-accent-cyan">•</span>
+                            <span>MONITORAMENTO 24/7</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 2: Arquivo Inicial & Estrutura -->
+                <div class="relative flex flex-row-reverse items-center justify-between group py-12" data-aos="fade-up">
+                    <div class="md:w-5/12 text-left hidden md:block pl-12">
+                        <h4 class="text-gray-500 font-bold text-xs uppercase tracking-widest mb-1">Passo 02</h4>
+                        <h3 class="text-xl font-bold text-white mb-2">Engine de Arquivos</h3>
+                        <p class="text-sm text-gray-400 font-light">Busca o arquivo inicial, negociação e cria automaticamente a estrutura de pastas e arquivos no servidor.</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-full glass border-white/20 flex items-center justify-center z-10 group-hover:border-accent-cyan/50 transition node-pulse">
+                        <i data-lucide="folder-tree" class="w-5 h-5 text-accent-cyan"></i>
+                    </div>
+                    <div class="md:w-5/12 md:pr-12 text-right">
+                        <h3 class="md:hidden text-lg font-bold mb-2">Engine de Arquivos</h3>
+                        <div class="text-[10px] font-bold flex flex-row-reverse space-x-2 space-x-reverse text-gray-500">
+                            <span>FILE FETCHER</span>
+                            <span class="text-accent-cyan">•</span>
+                            <span>AUTO-STRUCTURE</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 3: Extração de Parâmetros -->
+                <div class="relative flex flex-col md:flex-row items-center md:justify-between group py-12" data-aos="fade-up">
+                    <div class="md:w-5/12 text-right hidden md:block pr-12">
+                        <h4 class="text-gray-500 font-bold text-xs uppercase tracking-widest mb-1">Passo 03</h4>
+                        <h3 class="text-xl font-bold text-white mb-2">Extração de Parâmetros</h3>
+                        <p class="text-sm text-gray-400 font-light">Leitura ótica e neural do documento inicial para retirar dados, datas e parâmetros para o cálculo.</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-full glass border-white/20 flex items-center justify-center z-10 group-hover:border-accent-cyan/50 transition node-pulse">
+                        <i data-lucide="scan" class="w-5 h-5 text-accent-cyan"></i>
+                    </div>
+                    <div class="md:w-5/12 md:pl-12">
+                        <h3 class="md:hidden text-lg font-bold mb-2">Extração</h3>
+                        <div class="text-[10px] font-bold flex space-x-2 text-gray-500">
+                            <span>OCR NEURAL</span>
+                            <span class="text-accent-cyan">•</span>
+                            <span>DATA MINNING</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 4: Proposta Honorarios -->
+                <div class="relative flex flex-row-reverse items-center justify-between group py-12" data-aos="fade-up">
+                    <div class="md:w-5/12 text-left hidden md:block pl-12">
+                        <h4 class="text-gray-500 font-bold text-xs uppercase tracking-widest mb-1">Passo 04</h4>
+                        <h3 class="text-xl font-bold text-white mb-2">Geração da Proposta</h3>
+                        <p class="text-sm text-gray-400 font-light">Customização dinâmica dos honorários com base na complexidade e histórico do tribunal.</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-full glass border-white/20 flex items-center justify-center z-10 group-hover:border-accent-cyan/50 transition node-pulse">
+                        <i data-lucide="file-text" class="w-5 h-5 text-accent-cyan"></i>
+                    </div>
+                    <div class="md:w-5/12 md:pr-12 text-right">
+                        <h3 class="md:hidden text-lg font-bold mb-2">Proposta</h3>
+                        <div class="text-[10px] font-bold flex flex-row-reverse space-x-2 space-x-reverse text-gray-500">
+                            <span>GENERATE DOCX</span>
+                            <span class="text-accent-cyan">•</span>
+                            <span>DYNAMIC FEES</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 5: Protocolo & Envio -->
+                <div class="relative flex flex-col md:flex-row items-center md:justify-between group py-12" data-aos="fade-up">
+                    <div class="md:w-5/12 text-right hidden md:block pr-12">
+                        <h4 class="text-gray-500 font-bold text-xs uppercase tracking-widest mb-1">Passo 05</h4>
+                        <h3 class="text-xl font-bold text-white mb-2">Protocolo Automático</h3>
+                        <p class="text-sm text-gray-400 font-light">Envio do documento via e-mail ou peticionamento direto no sistema judicial (via API/Crawler).</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-full glass border-white/20 flex items-center justify-center z-10 group-hover:border-accent-cyan/50 transition node-pulse">
+                        <i data-lucide="send" class="w-5 h-5 text-accent-cyan"></i>
+                    </div>
+                    <div class="md:w-5/12 md:pl-12">
+                        <h3 class="md:hidden text-lg font-bold mb-2">Protocolo</h3>
+                        <div class="text-[10px] font-bold flex space-x-2 text-gray-500 uppercase">
+                            <span>API Dispatch</span>
+                            <span class="text-accent-cyan">•</span>
+                            <span>E-mail Sent</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 6: Monitoramento de Aceite -->
+                <div class="relative flex flex-row-reverse items-center justify-between group py-12" data-aos="fade-up">
+                    <div class="md:w-5/12 text-left hidden md:block pl-12">
+                        <h4 class="text-gray-500 font-bold text-xs uppercase tracking-widest mb-1">Passo 06</h4>
+                        <h3 class="text-xl font-bold text-white mb-2">Monitor Judicial</h3>
+                        <p class="text-sm text-gray-400 font-light">O sistema fica em "stand-by" monitorando o status. Só avança após detectar a homologação dos honorários.</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-full glass border-white/20 flex items-center justify-center z-10 group-hover:border-accent-cyan/50 transition relative node-pulse">
+                        <i data-lucide="clock" class="w-5 h-5 text-yellow-500"></i>
+                    </div>
+                    <div class="md:w-5/12 md:pr-12 text-right">
+                        <h3 class="md:hidden text-lg font-bold mb-2">Monitoramento</h3>
+                        <div class="text-[10px] font-bold flex flex-row-reverse space-x-2 space-x-reverse text-gray-500 uppercase">
+                            <span>Aguardando Juiz</span>
+                            <span class="text-yellow-500">•</span>
+                            <span>Detection State</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 7: Execução dos Agentes -->
+                <div class="relative flex flex-col md:flex-row items-center md:justify-between group py-12" data-aos="fade-up">
+                    <div class="md:w-5/12 text-right hidden md:block pr-12">
+                        <h4 class="text-gray-500 font-bold text-xs uppercase tracking-widest mb-1">Passo 07</h4>
+                        <h3 class="text-xl font-bold text-white mb-2">Orquestração IA</h3>
+                        <p class="text-sm text-gray-400 font-light">Acionamento dos Agentes Peritos (Contábil, Engenharia, etc). Processamento de cálculos e redação do laudo técnico.</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-full glass border-white/20 flex items-center justify-center z-10 group-hover:border-accent-cyan/50 transition node-pulse">
+                        <i data-lucide="binary" class="w-5 h-5 text-accent-cyan"></i>
+                    </div>
+                    <div class="md:w-5/12 md:pl-12">
+                        <h3 class="md:hidden text-lg font-bold mb-2">Execução IA</h3>
+                        <div class="text-[10px] font-bold flex space-x-2 text-gray-500 uppercase">
+                            <span>Deep Logic Processing</span>
+                            <span class="text-accent-cyan">•</span>
+                            <span>M1-M4 Active</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 8: Protocolo Final -->
+                <div class="relative flex flex-row-reverse items-center justify-between group py-12" data-aos="fade-up">
+                    <div class="md:w-5/12 text-left hidden md:block pl-12">
+                        <h4 class="text-gray-500 font-bold text-xs uppercase tracking-widest mb-1">Passo 08</h4>
+                        <h3 class="text-xl font-bold text-white mb-2">Protocolo Final & Arquivo</h3>
+                        <p class="text-sm text-gray-400 font-light">Laudo finalizado peticionado no tribunal. Archive automático e liberação do dashboard para faturamento.</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-full glass border-white/20 flex items-center justify-center z-10 group-hover:border-accent-cyan/50 transition node-pulse">
+                        <i data-lucide="archive" class="w-5 h-5 text-green-500"></i>
+                    </div>
+                    <div class="md:w-5/12 md:pr-12 text-right">
+                        <h3 class="md:hidden text-lg font-bold mb-2">Entrega</h3>
+                        <div class="text-[10px] font-bold flex flex-row-reverse space-x-2 space-x-reverse text-gray-500 uppercase">
+                            <span>Final Court File</span>
+                            <span class="text-green-500">•</span>
+                            <span>Success</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Agentes Specialists Grid -->
+    <section id="agentes" class="py-32 px-8">
+        <div class="max-w-7xl mx-auto">
+            <div class="mb-20" data-aos="fade-right">
+                <h2 class="font-display font-extrabold text-5xl md:text-6xl mb-6 tracking-tight">Elite de <span class="text-accent-cyan italic">Agentes.</span></h2>
+                <p class="text-gray-400 max-w-2xl text-lg font-light leading-relaxed">Núcleos de processamento autônomos, treinados em doutrinas periciais específicas para garantir soberania técnica absoluta.</p>
+            </div>
+            
+            <div class="grid md:grid-cols-2 lg:grid-cols-5 gap-8">
+                <!-- Agente 01: Captura -->
+                <div class="glass-premium p-10 rounded-[3rem] hover-glow transition group relative overflow-hidden" data-aos="zoom-in">
+                    <div class="absolute -top-10 -right-10 w-32 h-32 bg-accent-cyan/5 rounded-full blur-2xl group-hover:bg-accent-cyan/10 transition"></div>
+                    <div class="w-14 h-14 bg-accent-cyan/10 rounded-2xl flex items-center justify-center mb-8 border border-accent-cyan/20 group-hover:bg-accent-cyan transition-all duration-500">
+                        <i data-lucide="search-check" class="text-accent-cyan group-hover:text-deep-navy w-7 h-7"></i>
+                    </div>
+                    <div class="text-[10px] font-black text-accent-cyan tracking-[0.3em] uppercase mb-4 opacity-50">Módulo 01</div>
+                    <h3 class="text-xl font-bold mb-4 tracking-tight">Inteligência & Captura</h3>
+                    <p class="text-gray-400 text-sm leading-relaxed font-light">Monitoramento 24/7 de tribunais (Projuris), extração de metadados e orquestração de fluxos iniciais.</p>
+                </div>
+
+                <!-- Agente 02: Contábil -->
+                <div class="glass-premium p-10 rounded-[3rem] border-accent-cyan/30 hover-glow transition group relative overflow-hidden scale-105 z-10" data-aos="zoom-in" data-aos-delay="100">
+                    <div class="absolute -top-10 -right-10 w-32 h-32 bg-accent-cyan/10 rounded-full blur-2xl"></div>
+                    <div class="w-14 h-14 bg-accent-cyan rounded-2xl flex items-center justify-center mb-8 neon-shadow">
+                        <i data-lucide="calculator" class="text-deep-navy w-7 h-7"></i>
+                    </div>
+                    <div class="text-[10px] font-black text-accent-cyan tracking-[0.3em] uppercase mb-4">Módulo 02 • Priority</div>
+                    <h3 class="text-xl font-bold mb-4 tracking-tight">Contábil & Financeira</h3>
+                    <p class="text-gray-300 text-sm leading-relaxed font-light">Motor proprietário Excel-to-Word para cálculos judiciais complexos e perícias bancárias.</p>
+                </div>
+
+                <!-- Agente 03: Engenharia -->
+                <div class="glass-premium p-10 rounded-[3rem] hover-glow transition group relative overflow-hidden" data-aos="zoom-in" data-aos-delay="200">
+                    <div class="w-14 h-14 bg-accent-cyan/10 rounded-2xl flex items-center justify-center mb-8 border border-accent-cyan/20 group-hover:bg-accent-cyan transition-all duration-500">
+                        <i data-lucide="factory" class="text-accent-cyan group-hover:text-deep-navy w-7 h-7"></i>
+                    </div>
+                    <div class="text-[10px] font-black text-accent-cyan tracking-[0.3em] uppercase mb-4 opacity-50">Módulo 03</div>
+                    <h3 class="text-xl font-bold mb-4 tracking-tight">Engenharia Civil</h3>
+                    <p class="text-gray-400 text-sm leading-relaxed font-light">Análise técnica de laudos estruturais, normas ABNT e vistorias automatizadas por visão computacional.</p>
+                </div>
+
+                <!-- Agente 04: Genética -->
+                <div class="glass-premium p-10 rounded-[3rem] hover-glow transition group relative overflow-hidden" data-aos="zoom-in" data-aos-delay="300">
+                    <div class="w-14 h-14 bg-accent-cyan/10 rounded-2xl flex items-center justify-center mb-8 border border-accent-cyan/20 group-hover:bg-accent-cyan transition-all duration-500">
+                        <i data-lucide="dna" class="text-accent-cyan group-hover:text-deep-navy w-7 h-7"></i>
+                    </div>
+                    <div class="text-[10px] font-black text-accent-cyan tracking-[0.3em] uppercase mb-4 opacity-50">Módulo 04</div>
+                    <h3 class="text-xl font-bold mb-4 tracking-tight">Genética Molecular</h3>
+                    <p class="text-gray-400 text-sm leading-relaxed font-light">Processamento de sequenciamento e extração de dados biológicos para perícias criminais e cíveis.</p>
+                </div>
+
+                <!-- Agente 05: Recuperação Judicial -->
+                <div class="glass-premium p-10 rounded-[3rem] hover-glow transition group relative overflow-hidden" data-aos="zoom-in" data-aos-delay="400">
+                    <div class="w-14 h-14 bg-accent-cyan/10 rounded-2xl flex items-center justify-center mb-8 border border-accent-cyan/20 group-hover:bg-accent-cyan transition-all duration-500">
+                        <i data-lucide="trending-up" class="text-accent-cyan group-hover:text-deep-navy w-7 h-7"></i>
+                    </div>
+                    <div class="text-[10px] font-black text-accent-cyan tracking-[0.3em] uppercase mb-4 opacity-50">Módulo 05</div>
+                    <h3 class="text-xl font-bold mb-4 tracking-tight">Recuperação Judicial</h3>
+                    <p class="text-gray-400 text-sm leading-relaxed font-light">Auditoria de viabilidade econômica, modelagem de fluxos de caixa e análise estratégica de passivos para planos de recuperação.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+    <section id="dashboards" class="py-32 px-8 overflow-hidden relative">
+        <div class="absolute inset-0 fui-grid opacity-10 pointer-events-none"></div>
+        <div class="max-w-7xl mx-auto">
+            <div class="text-center mb-24" data-aos="fade-up">
+                <h2 class="font-display font-extrabold text-5xl md:text-7xl mb-8 tracking-tighter">O Hub de <span class="gradient-text italic">Soberania.</span></h2>
+                <div class="flex flex-wrap justify-center gap-4 mb-8">
+                    <span class="glass px-4 py-2 rounded-full text-[10px] font-black text-accent-cyan border-accent-cyan/30 uppercase tracking-widest">Acesso de Login Individual (RBAC)</span>
+                    <span class="glass px-4 py-2 rounded-full text-[10px] font-black text-soft-violet border-soft-violet/30 uppercase tracking-widest">Segregação por Perfil de Gestão</span>
+                    <span class="glass px-4 py-2 rounded-full text-[10px] font-black text-gray-400 border-white/10 uppercase tracking-widest">Mockups Preliminares • Sujeito a Alterações</span>
+                </div>
+                <p class="text-gray-400 max-w-3xl mx-auto uppercase tracking-[0.4em] text-[10px] font-black italic">Nota: O design final será customizado conforme o fluxo de trabalho detalhado de cada núcleo pericial.</p>
+            </div>
+
+            <div class="space-y-40">
+                <!-- Portal do Perito (Operacional) -->
+                <div class="grid lg:grid-cols-2 gap-20 items-center">
+                    <div data-aos="fade-right">
+                        <div class="flex items-center space-x-6 mb-10">
+                            <div class="w-16 h-16 bg-accent-cyan rounded-[1.5rem] flex items-center justify-center neon-shadow relative">
+                                <i data-lucide="user-check" class="text-deep-navy w-8 h-8"></i>
+                                <div class="absolute -bottom-2 -right-2 w-6 h-6 bg-deep-navy border border-accent-cyan/50 rounded-full flex items-center justify-center">
+                                    <div class="w-2 h-2 bg-accent-cyan rounded-full animate-pulse"></div>
+                                </div>
+                            </div>
+                            <div>
+                                <h3 class="text-4xl font-extrabold font-display tracking-tight text-white uppercase italic">Portal do Perito</h3>
+                                <p class="text-accent-cyan text-[10px] uppercase font-black tracking-[0.3em]">Ambiente Isolado de Produção</p>
+                            </div>
+                        </div>
+                        <p class="text-gray-400 mb-10 text-lg leading-relaxed font-light">
+                            Desenvolvido para eliminar a fricção operacional. Cada perito visualiza apenas sua fila de trabalho, com ferramentas de IA assistiva que pré-redigem laudos baseados em cálculos matemáticos validados.
+                        </p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                            <div class="glass p-5 rounded-2xl border-white/5">
+                                <i data-lucide="layout-dashboard" class="w-5 h-5 text-accent-cyan mb-3"></i>
+                                <h4 class="text-xs font-bold text-white mb-2 uppercase tracking-widest">Fila Inteligente</h4>
+                                <p class="text-[10px] text-gray-500 font-light">Priorização automática de prazos fatais e homologações pendentes.</p>
+                            </div>
+                            <div class="glass p-5 rounded-2xl border-white/5">
+                                <i data-lucide="file-edit" class="w-5 h-5 text-accent-cyan mb-3"></i>
+                                <h4 class="text-xs font-bold text-white mb-2 uppercase tracking-widest">Co-Pilot Assist</h4>
+                                <p class="text-[10px] text-gray-500 font-light">Sugestões de redação técnica com base na doutrina do IPC-MS.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Mockup Perito -->
+                    <div class="relative group" data-aos="zoom-in">
+                        <div class="absolute -inset-10 bg-accent-cyan/20 blur-[120px] opacity-20 group-hover:opacity-40 transition duration-700"></div>
+                        <div class="glass-premium p-1 rounded-[2.5rem] border-white/10 shadow-2xl overflow-hidden aspect-[16/10] flex flex-col fui-grid relative">
+                            <!-- Dashboard Header Mockup -->
+                            <div class="px-6 py-4 border-b border-white/10 flex justify-between items-center bg-white/5 backdrop-blur-md">
+                                <div class="flex space-x-2">
+                                    <div class="w-3 h-3 rounded-full bg-red-500/30"></div>
+                                    <div class="w-3 h-3 rounded-full bg-yellow-500/30"></div>
+                                    <div class="w-3 h-3 rounded-full bg-green-500/30"></div>
+                                </div>
+                                <div class="flex items-center space-x-4">
+                                    <div class="h-4 w-32 bg-white/5 rounded-full border border-white/10"></div>
+                                    <div class="w-8 h-8 rounded-full bg-accent-cyan/20 border border-accent-cyan/50"></div>
+                                </div>
+                            </div>
+                            <!-- Mockup Content -->
+                            <div class="p-8 flex-1 flex space-x-8">
+                                <div class="w-1/3 space-y-6">
+                                    <div class="space-y-2">
+                                        <div class="h-2 w-1/2 bg-accent-cyan/50 rounded"></div>
+                                        <div class="h-10 bg-white/10 border border-accent-cyan/30 rounded-xl"></div>
+                                    </div>
+                                    <div class="space-y-3">
+                                        <div class="h-32 bg-white/5 border border-white/10 rounded-2xl flex items-center justify-center">
+                                            <i data-lucide="pie-chart" class="w-12 h-12 text-white/10"></i>
+                                        </div>
+                                        <div class="h-2 w-full bg-white/5 rounded"></div>
+                                        <div class="h-2 w-3/4 bg-white/5 rounded"></div>
+                                    </div>
+                                </div>
+                                <div class="flex-1 space-y-6">
+                                    <div class="h-full bg-black/40 border border-white/10 rounded-3xl p-8 relative overflow-hidden">
+                                        <div class="absolute top-0 right-0 p-4">
+                                            <div class="text-[8px] font-black text-accent-cyan px-2 py-1 border border-accent-cyan/50 rounded italic uppercase">Live Agent Process</div>
+                                        </div>
+                                        <div class="space-y-4">
+                                            <div class="h-6 w-1/3 bg-white/10 rounded"></div>
+                                            <div class="grid grid-cols-2 gap-4">
+                                                <div class="h-20 bg-white/5 rounded-2xl border border-white/10 p-4">
+                                                    <div class="h-2 w-1/2 bg-gray-600 rounded mb-4"></div>
+                                                    <div class="h-4 w-full bg-accent-cyan/20 rounded"></div>
+                                                </div>
+                                                <div class="h-20 bg-white/5 rounded-2xl border border-white/10 p-4">
+                                                    <div class="h-2 w-1/2 bg-gray-600 rounded mb-4"></div>
+                                                    <div class="h-4 w-full bg-white/20 rounded"></div>
+                                                </div>
+                                            </div>
+                                            <div class="mt-8 border-t border-white/10 pt-6">
+                                                <div class="h-2 w-full bg-white/5 rounded mb-2"></div>
+                                                <div class="h-2 w-full bg-white/5 rounded mb-2"></div>
+                                                <div class="h-2 w-1/2 bg-white/5 rounded"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Painel Adm Bruno (Visão Geral) -->
+                <div class="grid lg:grid-cols-2 gap-20 items-center">
+                    <!-- Mockup Admin -->
+                    <div class="relative group order-2 lg:order-1" data-aos="zoom-in">
+                        <div class="absolute -inset-10 bg-soft-violet/20 blur-[120px] opacity-20 group-hover:opacity-40 transition duration-700"></div>
+                        <div class="glass-premium p-1 rounded-[2.5rem] border-white/10 shadow-2xl overflow-hidden aspect-[16/10] flex flex-col fui-grid">
+                            <div class="px-6 py-4 border-b border-white/10 flex justify-between items-center bg-white/5 backdrop-blur-md">
+                                <div class="text-[9px] font-black text-white tracking-[0.3em] uppercase opacity-60">Sovereign Command Center (ADM)</div>
+                                <div class="flex space-x-2">
+                                    <div class="h-4 w-12 bg-soft-violet/30 rounded border border-soft-violet/50"></div>
+                                </div>
+                            </div>
+                            <div class="p-10 flex-1 grid grid-cols-3 gap-8">
+                                <div class="col-span-3 grid grid-cols-3 gap-8">
+                                    <div class="bg-white/5 border border-white/10 p-6 rounded-3xl">
+                                        <div class="text-[8px] text-gray-500 font-black mb-2 uppercase tracking-widest">Métricas Totais</div>
+                                        <div class="text-3xl font-black text-white italic">256 <span class="text-xs font-normal text-green-500 not-italic">↑</span></div>
+                                    </div>
+                                    <div class="bg-gradient-to-br from-accent-cyan/20 to-transparent border border-accent-cyan/20 p-6 rounded-3xl">
+                                        <div class="text-[8px] text-accent-cyan font-black mb-2 uppercase tracking-widest">Cashflow Est.</div>
+                                        <div class="text-3xl font-black text-white italic text-shadow-neon">R$ 142k</div>
+                                    </div>
+                                    <div class="bg-white/5 border border-white/10 p-6 rounded-3xl">
+                                        <div class="text-[8px] text-gray-500 font-black mb-2 uppercase tracking-widest">API Health</div>
+                                        <div class="text-3xl font-black text-white italic">100%</div>
+                                    </div>
+                                </div>
+                                <div class="col-span-2 bg-black/40 border border-white/10 rounded-[2rem] p-8 relative flex flex-col justify-end">
+                                    <div class="absolute top-8 left-8">
+                                        <h5 class="text-[10px] font-black text-white/40 uppercase tracking-widest italic">Performance por Regional</h5>
+                                    </div>
+                                    <div class="flex items-end justify-between px-4 h-32">
+                                        <div class="w-8 bg-white/5 rounded-t-lg h-20 border border-white/10"></div>
+                                        <div class="w-8 bg-accent-cyan/50 rounded-t-lg h-28 border border-accent-cyan"></div>
+                                        <div class="w-8 bg-white/5 rounded-t-lg h-16 border border-white/10"></div>
+                                        <div class="w-8 bg-soft-violet/50 rounded-t-lg h-32 border border-soft-violet"></div>
+                                        <div class="w-8 bg-white/5 rounded-t-lg h-24 border border-white/10"></div>
+                                    </div>
+                                </div>
+                                <div class="col-span-1 space-y-4">
+                                    <div class="h-1/2 bg-white/5 border border-white/10 rounded-[2rem] p-6">
+                                        <div class="w-full h-full border-4 border-accent-cyan/20 rounded-full border-t-accent-cyan flex items-center justify-center">
+                                            <span class="text-[10px] font-black">74%</span>
+                                        </div>
+                                    </div>
+                                    <div class="h-1/2 bg-soft-violet/10 border border-soft-violet/20 rounded-[2rem] p-6 flex items-center justify-center">
+                                        <i data-lucide="shield" class="w-10 h-10 text-soft-violet"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="order-1 lg:order-2" data-aos="fade-left">
+                        <div class="flex items-center space-x-6 mb-10">
+                            <div class="w-16 h-16 bg-white/5 border border-soft-violet/30 rounded-[1.5rem] flex items-center justify-center">
+                                <i data-lucide="bar-chart-3" class="text-soft-violet w-8 h-8"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-4xl font-extrabold font-display tracking-tight text-white uppercase italic">Command Center</h3>
+                                <p class="text-soft-violet text-[10px] uppercase font-black tracking-[0.3em]">Visão Estratégica do Fundador</p>
+                            </div>
+                        </div>
+                        <p class="text-gray-400 mb-10 text-lg leading-relaxed font-light">
+                            O controle total em suas mãos. Monitore a taxa de conversão das propostas, o custo de API por processo e a performance de cada perito humano, garantindo que o escritório opere em escala máxima com overhead mínimo.
+                        </p>
+                        <div class="space-y-6">
+                            <div class="flex items-start space-x-4">
+                                <div class="w-10 h-10 bg-soft-violet/10 rounded-xl flex items-center justify-center mt-1">
+                                    <i data-lucide="target" class="text-soft-violet w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <h5 class="text-white font-bold text-sm uppercase italic">Auditória Global</h5>
+                                    <p class="text-xs text-gray-500 font-light">Logs imutáveis de cada interação entre o perito e a IA.</p>
+                                </div>
+                            </div>
+                            <div class="flex items-start space-x-4">
+                                <div class="w-10 h-10 bg-soft-violet/10 rounded-xl flex items-center justify-center mt-1">
+                                    <i data-lucide="zap" class="text-soft-violet w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <h5 class="text-white font-bold text-sm uppercase italic">Otimização de Custos</h5>
+                                    <p class="text-xs text-gray-500 font-light">Balanceamento automático de modelos (Sonnet vs Flash) para economia.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- Soberania Section -->
+    <section class="py-32 px-8">
+        <div class="max-w-6xl mx-auto glass p-16 rounded-[4rem] border-accent-cyan/20 relative overflow-hidden" data-aos="zoom-in">
+            <div class="absolute top-0 right-0 w-96 h-96 bg-accent-cyan/5 blur-[100px] -z-10"></div>
+            <div class="grid lg:grid-cols-2 gap-16 items-center">
+                <div>
+                    <h2 class="font-display font-black text-4xl mb-8 leading-tight">Soberania Digital <br><span class="text-accent-cyan italic">Sem "Vendor Lock-in".</span></h2>
+                    <p class="text-gray-400 mb-8 leading-relaxed">
+                        Ao contrário de soluções SaaS genéricas de prateleira, a <strong>SOVEREIGN SUITE</strong> é construída como um ecossistema exclusivo do <strong>IPC-MS</strong>. Você detém o controle total sobre os robôs, a infraestrutura e a governança da inteligência.
+                    </p>
+                    <div class="space-y-6">
+                        <div class="flex items-center space-x-4">
+                            <div class="w-10 h-10 bg-accent-cyan/10 rounded-xl flex items-center justify-center">
+                                <i data-lucide="lock" class="text-accent-cyan w-5 h-5"></i>
+                            </div>
+                            <span class="text-sm font-bold text-white">Segurança Lógica: Dados 100% sob seu controle (On-Premise ou Nuvem Própria).</span>
+                        </div>
+                        <div class="flex items-center space-x-4">
+                            <div class="w-10 h-10 bg-accent-cyan/10 rounded-xl flex items-center justify-center">
+                                <i data-lucide="layout-grid" class="text-accent-cyan w-5 h-5"></i>
+                            </div>
+                            <span class="text-sm font-bold text-white">Arquitetura modular escalável para novos núcleos periciais.</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="bg-white/5 p-8 rounded-3xl border border-white/5 flex flex-col items-center text-center">
+                        <i data-lucide="shield-alert" class="w-10 h-10 text-red-500/50 mb-4"></i>
+                        <h4 class="text-[10px] font-black uppercase tracking-widest text-gray-500 mb-2">Risco</h4>
+                        <p class="text-xs text-gray-400">Dependência de plataformas terceiras que podem mudar preços.</p>
+                    </div>
+                    <div class="bg-accent-cyan/10 p-8 rounded-3xl border border-accent-cyan/30 flex flex-col items-center text-center">
+                        <i data-lucide="shield-check" class="w-10 h-10 text-accent-cyan mb-4"></i>
+                        <h4 class="text-[10px] font-black uppercase tracking-widest text-accent-cyan mb-2">Solução</h4>
+                        <p class="text-xs text-white">Infraestrutura IPC-MS com soberania total.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Investment Table -->
+    <section id="investimento" class="py-32 px-8 bg-white/5">
+        <div class="max-w-5xl mx-auto">
+            <div class="text-center mb-16" data-aos="fade-up">
+                <h2 class="font-display font-black text-4xl mb-4 italic">Plano de <span class="text-accent-cyan">Investimento.</span></h2>
+                <p class="text-[10px] font-bold text-gray-500 uppercase tracking-[0.2em]">Custo-Benefício escalável para o líder de mercado</p>
+            </div>
+            
+            <!-- Table Implementation -->
+            <div class="glass rounded-3xl overflow-hidden mb-12 border-white/5" data-aos="fade-up">
+                <table class="w-full text-left text-sm">
+                    <thead class="bg-white/5 text-gray-400 uppercase text-[10px] font-black tracking-widest">
+                        <tr>
+                            <th class="px-8 py-5">Item / Módulo</th>
+                            <th class="px-8 py-5">Descrição</th>
+                            <th class="px-8 py-5 text-right">Valor</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-white/5">
+                        <tr>
+                            <td class="px-8 py-6 font-bold text-white">Setup Implementação</td>
+                            <td class="px-8 py-6 text-gray-400 font-light">Desenvolvimento dos 5 Agentes Peritos + Dashboards + Migração.</td>
+                            <td class="px-8 py-6 text-right font-display">
+                                <div class="text-gray-500 text-[10px] font-bold uppercase tracking-widest mb-1 italic">Condição Facilitada:</div>
+                                <div class="text-accent-cyan font-black text-3xl tracking-tighter">8x R$ 5.000,00</div>
+                                <div class="text-white font-bold text-sm mt-1">Total: R$ 40.000</div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="px-8 py-6 font-bold text-white">Taxa SaaS (Manutenção)</td>
+                            <td class="px-8 py-6 text-gray-400 font-light">Sustentação, suporte e atualização mensal de índices judiciais.</td>
+                            <td class="px-8 py-6 text-right font-display font-black text-accent-cyan">R$ 950 /mês</td>
+                        </tr>
+                        <tr>
+                            <td class="px-8 py-6 font-bold text-white italic">Custo de IA (Tokens)</td>
+                            <td class="px-8 py-6 text-gray-400 font-light">Consumo direto de API Anthropic/Google. Sem markup.</td>
+                            <td class="px-8 py-6 text-right font-display font-bold text-gray-500 italic uppercase">Variável</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="flex flex-col md:flex-row justify-between items-center p-8 glass rounded-3xl border-accent-cyan/10 gap-6" data-aos="zoom-in">
+                <div class="text-center md:text-left">
+                    <h4 class="font-black text-xl mb-1">Pronto para a Revolução?</h4>
+                    <p class="text-gray-400 text-xs uppercase tracking-widest font-bold">Inicie sua jornada para a perícia 4.0 hoje.</p>
+                </div>
+                <a href="#contrato" class="bg-accent-cyan text-deep-navy px-12 py-5 rounded-2xl font-black uppercase text-xs tracking-widest hover:scale-105 transition-all flex items-center justify-center">
+                    GERAR CONTRATO DE SOBERANIA
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contrato Section -->
+    <section id="contrato" class="py-32 px-8 relative">
+        <div class="absolute inset-0 fui-grid opacity-10 pointer-events-none"></div>
+        <div class="max-w-4xl mx-auto glass-premium p-12 md:p-20 rounded-[4rem] border-accent-cyan/30 relative overflow-hidden" data-aos="fade-up">
+            <div class="absolute top-0 right-0 p-8">
+                <div class="flex items-center space-x-2 text-[8px] font-bold text-accent-cyan/50 tracking-[0.5em] uppercase">
+                    <span>Document ID: IPCMS-2026-SOV</span>
+                    <div class="w-1.5 h-1.5 bg-accent-cyan rounded-full animate-pulse"></div>
+                </div>
+            </div>
+
+            <div class="mb-16 text-center">
+                <i data-lucide="shield-check" class="w-16 h-16 text-accent-cyan mx-auto mb-6 neon-shadow"></i>
+                <h2 class="font-display font-black text-4xl md:text-5xl mb-4 italic uppercase">Protocolo de <span class="text-accent-cyan">Formalização.</span></h2>
+                <p class="text-gray-500 text-[10px] font-bold uppercase tracking-[0.4em] mb-12">Draft de Ativação do Ecossistema Sovereign Suite</p>
+                
+                <!-- Partes Contratantes -->
+                <div class="grid md:grid-cols-2 gap-8 text-left bg-white/5 border border-white/10 rounded-3xl p-8">
+                    <div>
+                        <h4 class="text-[10px] font-black text-accent-cyan uppercase tracking-widest mb-4">CONTRATADO (DEV SUITE):</h4>
+                        <div class="space-y-1 text-xs font-light text-gray-300">
+                            <p class="font-bold text-white">Alessandro Nascimento Flores</p>
+                            <p>Cargo: Arquiteto de Software</p>
+                            <p>Estado Civil: Divorciado</p>
+                            <p>Documento: CPF 539.549.390-53</p>
+                        </div>
+                    </div>
+                    <div class="border-t md:border-t-0 md:border-l border-white/10 pt-8 md:pt-0 md:pl-8">
+                        <h4 class="text-[10px] font-black text-soft-violet uppercase tracking-widest mb-4">CONTRATANTE (CLIENTE):</h4>
+                        <div class="space-y-1 text-xs font-light text-gray-300">
+                            <p class="font-bold text-white italic tracking-tighter">Bruno • IPC-MS</p>
+                            <p>Empresa: IPC-MS Engenharia Judiciária</p>
+                            <p>Status: Verificação Pendente (KYC)</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="space-y-12 mb-20">
+                <div class="border-l-2 border-accent-cyan/30 pl-8 space-y-4">
+                    <h4 class="text-xs font-black text-white uppercase tracking-widest flex items-center">
+                        <span class="w-6 h-[1px] bg-accent-cyan mr-3"></span> Cláusula 01: Objeto do Ecossistema
+                    </h4>
+                    <p class="text-sm text-gray-400 font-light leading-relaxed">
+                        Implementação integral da **Sovereign Suite** contemplando a orquestração dos **5 Agentes Peritos** (Módulos 01 a 05), com garantia de Soberania Digital total sobre a infraestrutura de dados e modelos processados.
+                    </p>
+                </div>
+
+                <div class="border-l-2 border-accent-cyan/30 pl-8 space-y-4">
+                    <h4 class="text-xs font-black text-white uppercase tracking-widest flex items-center">
+                        <span class="w-6 h-[1px] bg-accent-cyan mr-3"></span> Cláusula 02: Condições de Ativação
+                    </h4>
+                    <p class="text-sm text-gray-400 font-light leading-relaxed">
+                        O investimento de Setup será formalizado em **8 parcelas de R$ 5.000,00**, com vencimentos recorrentes a cada 30 dias após o aceite digital deste protocolo. A taxa de sustentação de R$ 950,00 inicia-se após a entrega do Módulo 01.
+                    </p>
+                </div>
+
+                <div class="border-l-2 border-accent-cyan/30 pl-8 space-y-4">
+                    <h4 class="text-xs font-black text-white uppercase tracking-widest flex items-center">
+                        <span class="w-6 h-[1px] bg-accent-cyan mr-3"></span> Cláusula 03: Governança & IP
+                    </h4>
+                    <p class="text-sm text-gray-400 font-light leading-relaxed">
+                        Fica assegurado ao **IPC-MS** o licenciamento exclusivo e o controle operacional absoluto do ambiente de software, sem dependência tecnológica de terceiros para a execução dos fluxos periciais estabelecidos.
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex flex-col items-center space-y-8 pt-8 border-t border-white/10">
+                <div class="text-center">
+                    <p class="text-[10px] text-gray-500 font-bold mb-4 uppercase tracking-[0.2em]">Confirmar Autorização Digital</p>
+                    <div class="flex items-center space-x-12">
+                            <div class="flex flex-col items-center">
+                            <div class="w-24 h-px bg-white/20 mb-4"></div>
+                            <span class="text-[8px] text-gray-600 font-black uppercase tracking-widest leading-none">AI DEVELOPMENT SUITE</span>
+                        </div>
+                        <div class="flex flex-col items-center">
+                            <button onclick="openClosingModal()" class="group relative px-12 py-6 bg-white text-black font-black text-xl uppercase tracking-tighter hover:bg-accent-cyan hover:text-black transition-all duration-500 neon-shadow rounded-full overflow-hidden">
+                                <span class="relative z-10">Assinar Protocolo de Soberania</span>
+                                <div class="absolute inset-0 bg-gradient-to-r from-accent-cyan to-soft-violet opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                            </button>
+                            <span class="text-[8px] text-gray-400 font-black uppercase tracking-widest leading-none mt-4">BRUNO • IPC-MS</span>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="bg-white text-deep-navy px-16 py-6 rounded-2xl font-black uppercase text-[10px] tracking-[0.4em] hover:bg-accent-cyan hover:scale-105 transition-all duration-500 shadow-[0_20px_40px_rgba(255,255,255,0.05)]">
+                    ASSINAR PROTOCOLO DE SOBERANIA
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="py-24 px-8 border-t border-white/5 bg-deep-navy">
+        <div class="max-w-7xl mx-auto">
+            <div class="flex flex-col md:flex-row justify-between items-start gap-12 mb-20">
+                <div class="max-w-sm">
+                    <div class="flex items-center space-x-3 mb-6">
+                        <div class="w-8 h-8 bg-accent-cyan rounded-lg flex items-center justify-center">
+                            <i data-lucide="cpu" class="text-deep-navy w-5 h-5"></i>
+                        </div>
+                        <span class="font-display font-black text-lg tracking-tighter uppercase italic">SOVEREIGN <span class="text-accent-cyan">SUITE</span></span>
+                    </div>
+                    <p class="text-xs text-gray-500 leading-relaxed font-bold uppercase tracking-widest">
+                        A PLATAFORMA DE INTELIGÊNCIA PERICIAL NATIVA DO IPC-MS. SOBERANIA TECNOLÓGICA SEM DEPENDÊNCIA DE TERCEIROS.
+                    </p>
+                </div>
+                <div class="grid grid-cols-2 md:grid-cols-3 gap-12">
+                    <div>
+                        <h5 class="text-[10px] font-black text-white uppercase tracking-[0.3em] mb-6">Arquitetura</h5>
+                        <ul class="text-gray-500 text-xs space-y-4 font-bold">
+                            <li>PYTHON NATIVE</li>
+                            <li>CLAUDE CODE</li>
+                            <li>SUPABASE DB</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h5 class="text-[10px] font-black text-white uppercase tracking-[0.3em] mb-6">Compliance</h5>
+                        <ul class="text-gray-500 text-xs space-y-4 font-bold">
+                            <li>LGPD READY</li>
+                            <li>DATA PRIVACY</li>
+                            <li>LOCAL HOSTING</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            <div class="pt-12 border-t border-white/5 flex flex-col md:flex-row justify-between items-center text-[10px] font-bold text-gray-600 tracking-widest gap-4">
+                <p>&copy; 2026 IPC-MS | SOVEREIGN SUITE. TODOS OS DIREITOS RESERVADOS.</p>
+                <div class="flex space-x-8">
+                    <span>CO-AUTHORED BY ANTIGRAVITY AI</span>
+                    <a href="#" class="text-accent-cyan">CONTATO@IPCMS.COM.BR</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+    <script>
+        AOS.init({
+            duration: 1200,
+            once: true,
+            offset: 100
+        });
+        lucide.createIcons();
+    </script>
+
+    <!-- Modal de Coleta de Dados -->
+    <div id="closingModal" class="fixed inset-0 z-[100] hidden items-center justify-center p-4 sm:p-6 overflow-y-auto">
+        <div class="absolute inset-0 bg-black/98 backdrop-blur-3xl" onclick="closeClosingModal()"></div>
+        <div id="modalContent" class="relative bg-neutral-900 border border-white/10 rounded-[3rem] w-full max-w-5xl overflow-hidden shadow-2xl transition-all duration-700 transform scale-95 opacity-0">
+            
+            <div class="flex flex-col lg:flex-row min-h-[600px]">
+                <!-- Lado Esquerdo: Formulário -->
+                <div class="w-full lg:w-1/2 p-8 sm:p-12 border-r border-white/5 overflow-y-auto max-h-[80vh] lg:max-h-none">
+                    <div class="mb-10">
+                        <h3 class="font-display font-black text-3xl uppercase italic mb-2 tracking-tighter">Ativação <span class="text-accent-cyan">Sovereign</span></h3>
+                        <p class="text-[10px] text-gray-500 font-bold uppercase tracking-[0.3em]">Preencha os dados para formalizar o Protocolo</p>
+                    </div>
+
+                    <div id="formSteps" class="space-y-6">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-left">
+                            <div class="col-span-full border-b border-white/5 pb-2 mb-2">
+                                <span class="text-[8px] font-black text-accent-cyan uppercase tracking-widest italic">1. Dados do Representante</span>
+                            </div>
+                            <div class="space-y-1">
+                                <label class="text-[8px] font-black text-gray-500 uppercase tracking-widest pl-2">Nome Completo</label>
+                                <input type="text" id="clientName" oninput="updatePreview()" placeholder="Bruno Nascimento..." class="form-input w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white text-xs focus:border-accent-cyan outline-none font-bold transition-all">
+                            </div>
+                            <div class="space-y-1">
+                                <label class="text-[8px] font-black text-gray-500 uppercase tracking-widest pl-2">E-mail</label>
+                                <input type="email" id="clientEmail" oninput="updatePreview()" placeholder="bruno@ipcms.com.br" class="form-input w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white text-xs focus:border-accent-cyan outline-none font-bold transition-all">
+                            </div>
+                            <div class="space-y-1">
+                                <label class="text-[8px] font-black text-gray-500 uppercase tracking-widest pl-2">CPF</label>
+                                <input type="text" id="clientCPF" oninput="updatePreview()" placeholder="000.000.000-00" class="form-input w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white text-xs focus:border-accent-cyan outline-none font-bold transition-all">
+                            </div>
+                            <div class="space-y-1">
+                                <label class="text-[8px] font-black text-gray-500 uppercase tracking-widest pl-2">RG</label>
+                                <input type="text" id="clientRG" oninput="updatePreview()" placeholder="000.000-0" class="form-input w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white text-xs focus:border-accent-cyan outline-none font-bold transition-all">
+                            </div>
+
+                            <div class="col-span-full border-b border-white/5 pb-2 mb-2 mt-4">
+                                <span class="text-[8px] font-black text-soft-violet uppercase tracking-widest italic">2. Dados Jurídicos (IPC-MS)</span>
+                            </div>
+                            <div class="space-y-1">
+                                <label class="text-[8px] font-black text-gray-500 uppercase tracking-widest pl-2">Razão Social</label>
+                                <input type="text" id="clientCompany" oninput="updatePreview()" placeholder="IPC-MS Engenharia Judiciária Ltda" class="form-input w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white text-xs focus:border-accent-cyan outline-none font-bold transition-all">
+                            </div>
+                            <div class="space-y-1">
+                                <label class="text-[8px] font-black text-gray-500 uppercase tracking-widest pl-2">CNPJ</label>
+                                <input type="text" id="clientDoc" oninput="updatePreview()" placeholder="00.000.000/0001-00" class="form-input w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white text-xs focus:border-accent-cyan outline-none font-bold transition-all">
+                            </div>
+                            <div class="col-span-full space-y-1">
+                                <label class="text-[8px] font-black text-gray-500 uppercase tracking-widest pl-2">Endereço da Sede</label>
+                                <input type="text" id="clientAddressCom" oninput="updatePreview()" placeholder="Av. Principal, 1000 - Campo Grande/MS" class="form-input w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white text-xs focus:border-accent-cyan outline-none font-bold transition-all">
+                            </div>
+                        </div>
+
+                        <button onclick="processClosing()" class="w-full bg-white text-black py-6 rounded-2xl font-black uppercase text-xs tracking-[0.4em] hover:bg-accent-cyan transition-all mt-8 group active:scale-95">
+                            <span class="flex items-center justify-center">
+                                Confirmar & Gerar Protocolo
+                                <i data-lucide="arrow-right" class="w-4 h-4 ml-3 group-hover:translate-x-2 transition-transform"></i>
+                            </span>
+                        </button>
+                    </div>
+
+                    <!-- Processing Area -->
+                    <div id="processingArea" class="hidden py-12 flex flex-col items-center text-center">
+                        <div class="relative mb-8">
+                            <div class="w-24 h-24 border-4 border-white/10 border-t-accent-cyan rounded-full animate-spin"></div>
+                            <i data-lucide="cpu" class="absolute inset-0 m-auto w-8 h-8 text-accent-cyan animate-pulse"></i>
+                        </div>
+                        <h4 id="statusText" class="font-display text-2xl font-black italic uppercase mb-2 text-white">Consolidando Termos...</h4>
+                        <p id="subStatusText" class="text-[10px] text-gray-500 font-bold uppercase tracking-widest">Aguardando confirmação de Alessandro Flores...</p>
+                        <div class="w-full max-w-xs bg-white/5 h-1 rounded-full mt-10 overflow-hidden">
+                            <div id="progressBar" class="w-0 h-full bg-accent-cyan transition-all duration-700"></div>
+                        </div>
+                    </div>
+
+                    <!-- Final Actions (PIX) -->
+                    <div id="finalActions" class="hidden py-8 flex flex-col items-center text-center animate-in zoom-in duration-700">
+                        <div class="w-20 h-20 bg-accent-cyan rounded-full flex items-center justify-center mb-6 shadow-[0_0_50px_rgba(25,255,255,0.4)]">
+                            <i data-lucide="check" class="text-black w-10 h-10"></i>
+                        </div>
+                        <h4 class="font-display text-3xl font-black italic uppercase mb-4 text-white">Soberania <span class="text-accent-cyan">Confirmada</span></h4>
+                        <p class="text-xs text-gray-400 mb-8 uppercase font-bold tracking-widest">Proceda com o pagamento do setup para ativação imediata:</p>
+                        
+                        <div class="pix-card w-full p-8 rounded-3xl mb-8 text-left">
+                            <div class="flex justify-between items-center mb-6">
+                                <span class="text-[8px] font-black text-accent-cyan uppercase tracking-widest">Chave PIX (CPF)</span>
+                                <i data-lucide="qr-code" class="w-5 h-5 text-accent-cyan"></i>
+                            </div>
+                            <div class="flex items-center justify-between bg-black/40 p-4 rounded-xl border border-white/5">
+                                <code id="pixKey" class="text-xl font-black tracking-widest text-white">53954939053</code>
+                                <button onclick="copyPix()" class="p-2 hover:bg-white/10 rounded-lg transition-colors group">
+                                    <i data-lucide="copy" class="w-5 h-5 text-gray-400 group-hover:text-accent-cyan"></i>
+                                </button>
+                            </div>
+                            <div class="mt-6 flex items-center space-x-4">
+                                <div class="w-2 h-2 bg-accent-cyan rounded-full animate-pulse"></div>
+                                <span class="text-[9px] text-gray-500 font-bold uppercase tracking-[0.2em]">VALOR: R$ 5.000,00 (1ª Parcela de Setup)</span>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 gap-4 w-full">
+                            <button onclick="downloadDraft()" class="bg-white/5 border border-white/10 text-white flex items-center justify-between px-8 py-5 rounded-2xl hover:bg-white/10 transition-all font-bold group">
+                                <span class="text-[10px] uppercase tracking-widest">Baixar Contrato Sovereign (DOCX)</span>
+                                <i data-lucide="download" class="w-5 h-5 text-accent-cyan group-hover:translate-y-1 transition-transform"></i>
+                            </button>
+                            <p class="text-[8px] text-gray-600 font-bold uppercase tracking-widest mt-4">Após o PIX, os Agentes serão injetados em sua infraestrutura.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Lado Direito: Preview do Contrato -->
+                <div class="hidden lg:flex w-1/2 bg-black/40 p-12 flex-col">
+                    <div class="flex justify-between items-center mb-8 pb-4 border-b border-white/5">
+                        <span class="text-[10px] font-black text-gray-500 uppercase tracking-[0.3em]">Live Draft v2.0</span>
+                        <div class="flex items-center space-x-2">
+                             <div class="w-1.5 h-1.5 bg-accent-cyan rounded-full animate-pulse"></div>
+                             <span class="text-[8px] text-accent-cyan font-black uppercase tracking-widest">Sincronizado</span>
+                        </div>
+                    </div>
+                    <div id="contractPreview" class="contract-preview-box text-[10px] text-gray-400 font-serif leading-relaxed text-justify h-[500px] overflow-y-auto pr-6 space-y-6">
+                        <!-- Conteúdo será injetado via JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+        function openClosingModal() {
+            const modal = document.getElementById('closingModal');
+            const content = document.getElementById('modalContent');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            updatePreview(); // Inicializa o preview
+            setTimeout(() => {
+                content.classList.remove('scale-95', 'opacity-0');
+                content.classList.add('scale-100', 'opacity-100');
+            }, 10);
+        }
+
+        function closeClosingModal() {
+            const modal = document.getElementById('closingModal');
+            const content = document.getElementById('modalContent');
+            content.classList.add('scale-95', 'opacity-0');
+            content.classList.remove('scale-100', 'opacity-100');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }, 300);
+        }
+
+        function updatePreview() {
+            const name = document.getElementById('clientName').value || "[NOME DO REPRESENTANTE]";
+            const company = document.getElementById('clientCompany').value || "[RAZÃO SOCIAL]";
+            const doc = document.getElementById('clientDoc').value || "[CNPJ]";
+            const cpf = document.getElementById('clientCPF').value || "[CPF]";
+            const addressCom = document.getElementById('clientAddressCom').value || "[ENDEREÇO COMERCIAL]";
+            
+            const today = new Date().toLocaleDateString('pt-BR');
+
+            const previewContent = `
+                <div class="space-y-6 text-[10px] leading-relaxed">
+                    <p class="font-black text-white text-center uppercase border-b border-white/10 pb-4 mb-6">CONTRATO DE PRESTAÇÃO DE SERVIÇOS - SOVEREIGN SUITE v2.0</p>
+                    
+                    <p><strong>CONTRATADA (ARQUITETO):</strong> <strong>Alessandro Nascimento Flores</strong>, Arquiteto de Software, portador do CPF nº 539.549.390-53.</p>
+                    
+                    <p><strong>CONTRATANTE (CLIENTE/PERITO):</strong> <strong>${company}</strong>, devidamente representada pelo <strong>Sr. ${name}</strong>, portador do CPF nº ${cpf}, com sede em ${addressCom}, inscrita no CNPJ sob nº ${doc}.</p>
+                    
+                    <p class="border-l-2 border-accent-cyan pl-4 italic">As partes acima identificadas têm, entre si, justo e acertado o presente Contrato de Implementação de Inteligência Artificial e Governança Digital.</p>
+
+                    <p><strong>CLÁUSULA PRIMEIRA - OBJETO:</strong> Implementação do ecossistema <strong>SOVEREIGN SUITE</strong> (05 Agentes Autônomos).</p>
+
+                    <p><strong>CLÁUSULA SEGUNDA - INVESTIMENTO:</strong> Valor total de R$ 40.000,00, dividido em <strong>08 parcelas de R$ 5.000,00</strong>. Adicionalmente, taxa mensal de manutenção de <strong>R$ 950,00</strong> após a entrega do Módulo 01.</p>
+
+                    <p><strong>CLÁUSULA TERCEIRA - INFRAESTRUTURA:</strong> O CONTRATANTE é responsável pelos custos de tokens das APIs (Claude Code/Gemini) e hospedagem.</p>
+
+                    <p><strong>CLÁUSULA QUARTA - SOBERANIA:</strong> Todos os dados processados são de propriedade exclusiva do CONTRATANTE. O código-fonte é licenciado em caráter exclusivo e perpétuo para uso do IPC-MS.</p>
+
+                    <p class="text-right mt-12 pt-8 border-t border-white/5">Campo Grande/MS, ${today}</p>
+                </div>
+            `;
+            document.getElementById('contractPreview').innerHTML = previewContent;
+        }
+
+        function validateFields() {
+            const inputs = document.querySelectorAll('.form-input');
+            let isValid = true;
+            inputs.forEach(input => {
+                if (!input.value.trim()) {
+                    input.classList.add('input-error');
+                    isValid = false;
+                } else {
+                    input.classList.remove('input-error');
+                }
+            });
+            return isValid;
+        }
+
+        async function processClosing() {
+            if (!validateFields()) {
+                const firstError = document.querySelector('.input-error');
+                if(firstError) firstError.focus();
+                return;
+            }
+
+            document.getElementById('formSteps').classList.add('hidden');
+            document.getElementById('processingArea').classList.remove('hidden');
+
+            const statusText = document.getElementById('statusText');
+            const subStatusText = document.getElementById('subStatusText');
+            const bar = document.getElementById('progressBar');
+
+            const steps = [
+                { s: "Consolidando Termos...", sub: "Injetando dados jurídicos v2.0...", p: "33%" },
+                { s: "Gerando PDF/Word...", sub: "Assinatura manual via PIX detectada...", p: "66%" },
+                { s: "Pronto para Ativação!", sub: "Protocolo de Soberania finalizado.", p: "100%" }
+            ];
+
+            for(let i=0; i<steps.length; i++) {
+                statusText.innerText = steps[i].s;
+                subStatusText.innerText = steps[i].sub;
+                bar.style.width = steps[i].p;
+                await new Promise(r => setTimeout(r, 1200));
+            }
+
+            document.getElementById('processingArea').classList.add('hidden');
+            document.getElementById('finalActions').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function copyPix() {
+            const key = document.getElementById('pixKey').innerText;
+            navigator.clipboard.writeText(key).then(() => {
+                alert("Chave PIX copiada! Proceda ao seu app bancário para finalizar o setup.");
+            });
+        }
+
+        function downloadDraft() {
+            alert("Iniciando download do Contrato_Sovereign_V2.docx... (Verifique a pasta 'Contratos_Gerados' em seu diretório de arquivos local)");
+            // Em um ambiente web real, aqui dispararíamos o download do blob.
+            // No protótipo local, orientamos o local do arquivo gerado pelo script python.
+        }
+    </script>
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+    <script>
+        AOS.init({ duration: 1200, once: true, offset: 100 });
+        lucide.createIcons();
+    </script>
+</body>
+</html>
