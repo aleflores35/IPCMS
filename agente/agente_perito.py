@@ -221,6 +221,11 @@ TOOLS: list[dict] = [
     }
 ]
 
+# ─── Configuração de contexto ─────────────────────────────────────────────────
+
+MAX_HISTORICO = 40       # compacta quando histórico ultrapassa este número de mensagens
+MASCARA_APOS_TURNS = 4   # mascara tool_results com mais de N turns de distância
+
 # ─── Campos críticos por modelo ────────────────────────────────────────────────
 
 CAMPOS_CRITICOS: dict[str, list[str]] = {
@@ -372,6 +377,105 @@ def _tool_listar_pendencias(dados: dict, modelo: str = "") -> dict:
     }
 
 
+# ─── Otimização de contexto ───────────────────────────────────────────────────
+
+def _mascarar_historico_antigo(historico: list[dict]) -> list[dict]:
+    """
+    Observation masking: substitui o conteúdo de tool_results antigos por referências
+    compactas. Resultados a mais de MASCARA_APOS_TURNS turnos do final já foram
+    processados — manter o JSON completo desperdiça tokens.
+    """
+    resultado = []
+    n = len(historico)
+    for i, msg in enumerate(historico):
+        turns_atras = n - i
+        if (
+            turns_atras > MASCARA_APOS_TURNS
+            and msg.get("role") == "user"
+            and isinstance(msg.get("content"), list)
+        ):
+            novos_blocos = []
+            for bloco in msg["content"]:
+                if (
+                    isinstance(bloco, dict)
+                    and bloco.get("type") == "tool_result"
+                    and isinstance(bloco.get("content"), str)
+                    and len(bloco["content"]) > 300
+                ):
+                    chars = len(bloco["content"])
+                    novos_blocos.append({
+                        "type": "tool_result",
+                        "tool_use_id": bloco["tool_use_id"],
+                        "content": f"[resultado mascarado — {chars} chars — já processado pelo agente]",
+                    })
+                else:
+                    novos_blocos.append(bloco)
+            resultado.append({**msg, "content": novos_blocos})
+        else:
+            resultado.append(msg)
+    return resultado
+
+
+def _compactar_historico(historico: list[dict], client: anthropic.Anthropic) -> list[dict]:
+    """
+    Compaction: quando o histórico cresce demais, resume os turnos mais antigos
+    usando Haiku (barato) e mantém apenas os N turnos mais recentes intactos.
+    Preserva: pasta, modelo, campos críticos, dados extraídos, decisões.
+    """
+    if len(historico) <= MAX_HISTORICO:
+        return historico
+
+    MANTER = 20
+    antigos = historico[:-MANTER]
+    recentes = historico[-MANTER:]
+
+    # Extrai texto dos turnos antigos para resumir
+    linhas = []
+    for msg in antigos:
+        role = msg.get("role", "")
+        content = msg.get("content", "")
+        if isinstance(content, str):
+            linhas.append(f"[{role.upper()}]: {content[:600]}")
+        elif isinstance(content, list):
+            for bloco in content:
+                if not isinstance(bloco, dict):
+                    continue
+                if bloco.get("type") == "text":
+                    linhas.append(f"[{role.upper()}]: {bloco.get('text', '')[:600]}")
+                elif bloco.get("type") == "tool_use":
+                    linhas.append(f"[FERRAMENTA {bloco.get('name')}] chamada")
+                elif bloco.get("type") == "tool_result":
+                    linhas.append(f"[RESULTADO]: {str(bloco.get('content', ''))[:300]}")
+
+    texto_antigo = "\n".join(linhas)
+
+    try:
+        resp = client.messages.create(
+            model="claude-haiku-4-5-20251001",
+            max_tokens=800,
+            messages=[{
+                "role": "user",
+                "content": (
+                    "Resuma em bullet points o que foi feito nesta conversa entre perito e agente pericial. "
+                    "Preserve obrigatoriamente: pasta/processo, modelo classificado (M1-M8), "
+                    "campos críticos preenchidos ou ausentes, dados financeiros relevantes, "
+                    "artefatos gerados, decisões tomadas. Seja conciso.\n\n"
+                    f"CONVERSA:\n{texto_antigo}"
+                ),
+            }],
+        )
+        resumo = resp.content[0].text
+    except Exception as e:
+        resumo = f"[histórico compactado — resumo indisponível: {e}]"
+
+    print(f"  [contexto] Histórico compactado: {len(antigos)} mensagens → resumo")
+
+    return [
+        {"role": "user", "content": f"[CONTEXTO ANTERIOR COMPACTADO]\n{resumo}"},
+        {"role": "assistant", "content": [{"type": "text", "text": "Entendido, continuo com base no contexto resumido."}]},
+    ] + recentes
+
+
 # ─── Dispatcher de ferramentas ─────────────────────────────────────────────────
 
 def executar_ferramenta(nome: str, inputs: dict) -> str:
@@ -422,16 +526,37 @@ def rodar_agente(pasta_inicial: str | None = None):
     historico.append({"role": "user", "content": msg_inicial})
 
     while True:
-        # Chamada ao modelo
+        # 1. Compacta se histórico muito longo (context compaction)
+        historico = _compactar_historico(historico, client)
+
+        # 2. Mascara tool_results antigos (observation masking)
+        historico_enviado = _mascarar_historico_antigo(historico)
+
+        # 3. Chamada ao modelo com prompt caching no system prompt
+        #    cache_control: ephemeral → Anthropic cacheia os 27k chars de skills
+        #    entre chamadas (TTL 5 min, renovado a cada uso) — ~90% de economia
         resposta = client.messages.create(
             model="claude-sonnet-4-6",
             max_tokens=4096,
-            system=SYSTEM_PROMPT,
+            system=[
+                {
+                    "type": "text",
+                    "text": SYSTEM_PROMPT,
+                    "cache_control": {"type": "ephemeral"},
+                }
+            ],
             tools=TOOLS,
-            messages=historico,
+            messages=historico_enviado,
         )
 
-        # Processa a resposta
+        # Log de uso de tokens / cache
+        uso = resposta.usage
+        cache_hit = getattr(uso, "cache_read_input_tokens", 0) or 0
+        cache_criado = getattr(uso, "cache_creation_input_tokens", 0) or 0
+        if cache_hit or cache_criado:
+            print(f"  [cache] hit={cache_hit:,} | criado={cache_criado:,} | input={uso.input_tokens:,} | output={uso.output_tokens:,}")
+
+        # Processa a resposta — usa o histórico original (não o mascarado)
         historico.append({"role": "assistant", "content": resposta.content})
 
         tool_results = []
