@@ -114,7 +114,7 @@ Esses aprendizados são implementados no código e nas skills imediatamente.
 - **Problema:** `acordao_resultado: provido` mas `acordao_modifica_sentenca: false` no mesmo processo
 - **Causa:** Possível confusão entre múltiplos acórdãos no processo ou interpretação incorreta
 - **Fix:** Validação pós-extração — se `acordao_resultado = provido` e `acordao_modifica_sentenca = false`, registrar em incertezas automaticamente
-- **Status:** 🔄 Pendente
+- **Status:** ✅ Implementado (extrator.py — bloco "Validacao pos-extracao")
 
 ### Pendência 5 — Validação campo a campo com laudos reais
 - **Problema:** dia_nomeacao (30/março vs 11/fevereiro), pasep_data_inicial (julho vs junho/1978)
@@ -196,19 +196,19 @@ Aprofunda o Ciclo 3 com a estrutura piramidal de instâncias e o conceito corret
 - **Arquivo:** `MVP/extrator.py`, `skills/ipcms-extrair.md`
 - **Status:** ✅ Implementado
 
+### Fix 14 — Selecionador não reconhecia tipos de recurso que geram acórdão
+- **Problema:** Páginas com "Apelação", "Agravo", "REsp" podiam ter score baixo — perder o acórdão que originou
+- **Causa:** `PALAVRAS_CHAVE_DECISAO` não incluía os recursos que originam acórdãos
+- **Fix:** Adicionado: apelação, agravo de instrumento, agravo interno, recurso especial, recurso extraordinário, REsp
+- **Arquivo:** `MVP/selecionador_inteligente.py`
+- **Status:** ✅ Implementado
+
 ### Fix 15 — Nome pessoal do perito não reconhecido como IPC-MS
 - **Problema:** Em processos mais antigos, o IPC-MS aparece como "HELDER PEREIRA DE FIGUEIREDO" em vez de "Instituto de Perícias Científicas de MS". Pipeline não reconhecia a nomeação.
 - **Causa:** Falta de sinônimos para o perito — identificação era só por nome do instituto
 - **Aprendizado do cliente:** "HELDER PEREIRA DE FIGUEIREDO também pode ser considerado um sinônimo para IPC"
 - **Fix:** Rule 9 adicionada em `regras_absolutas` com todos os sinônimos do IPC-MS; keywords adicionadas ao selecionador
 - **Arquivo:** `MVP/extrator.py`, `MVP/selecionador_inteligente.py`
-- **Status:** ✅ Implementado
-
-### Fix 14 — Selecionador não reconhecia tipos de recurso que geram acórdão
-- **Problema:** Páginas com "Apelação", "Agravo", "REsp" podiam ter score baixo — perder o acórdão que originou
-- **Causa:** `PALAVRAS_CHAVE_DECISAO` não incluía os recursos que originam acórdãos
-- **Fix:** Adicionado: apelação, agravo de instrumento, agravo interno, recurso especial, recurso extraordinário, REsp
-- **Arquivo:** `MVP/selecionador_inteligente.py`
 - **Status:** ✅ Implementado
 
 ---
