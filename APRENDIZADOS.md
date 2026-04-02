@@ -226,6 +226,20 @@ Aprofunda o Ciclo 3 com a estrutura piramidal de instâncias e o conceito corret
 - **Fix:** Criado `MVP/calculadora_monetaria.py` com: busca BCB API, cache local, fator diário, `corrigir_valor()`
 - **Status:** ✅ Implementado
 
+> **⚠️ Trap de implementação — Passo 4 do docx é ambíguo:**
+> O documento diz "Resultado = Valor × Variação do Índice", mas "Variação" no contexto deles
+> significa **F2/F1** (o fator absoluto, ex: 1.5497), não a variação percentual pura (ex: 0.5497).
+> A implementação correta é `Valor × (Fator_Final / Fator_Origem)`.
+> Se implementado como `Valor × (1 + 0.5497)` o resultado coincide, mas se implementado como
+> `Valor × 0.5497` o resultado seria errado (deflação). Cuidado ao ler a planilha CNJ:
+> a coluna G ("Variação") armazena `F2/F1 - 1`, não `F2/F1`.
+
+> **⚠️ Trap de implementação — BCB API campo `valor`:**
+> A API SGS do BCB retorna o campo `valor` como string percentual (ex: `"3.45"` = 3,45%).
+> Para usar no cálculo como decimal: `float(valor) / 100 = 0.0345`.
+> A planilha IPCA_api do xlsx armazena o valor multiplicado por 100 (345), o que pode confundir
+> na leitura direta da planilha. Sempre usar a API diretamente, não importar da planilha.
+
 ### Fix 17 — Pipeline não calculava honorários periciais (Res. CNJ 232/2016)
 - **Problema:** Tabela de honorários do CNJ não estava integrada — valores ficavam desatualizados ou eram calculados manualmente
 - **Aprendizado do cliente:** Tabela base em 13/07/2016, indexada pelo IPCA-E anualmente em janeiro. Juiz pode multiplicar por até 5×.
