@@ -213,6 +213,27 @@ Aprofunda o Ciclo 3 com a estrutura piramidal de instâncias e o conceito corret
 
 ---
 
+## Ciclo 5 — 02/04/2026 (Devolutiva: motor de cálculo e tabela CNJ)
+
+**Fonte:**
+- `A SINTAXE DA CORREÇÃO MONETARIA - EXEMPLO REAL.docx`
+- `TABELA CNJ COM_API.xlsx`
+
+### Fix 16 — Pipeline não tinha motor de correção monetária
+- **Problema:** Extração captura índices e valores dos processos, mas o sistema não calculava a correção — o perito precisava fazer manualmente na planilha
+- **Aprendizado do cliente:** Fórmula exata definida: `Fator_hoje = Fator_ontem × (1 + índice_mês / dias_no_mês)`. Resultado = `Valor × (Fator_DataFinal / Fator_DataOrigem)`. Fonte: BCB SGS API (JSON). Base histórica: 01/01/1985.
+- **Teste de referência:** R$ 1.500,00 em 13/07/2016 → R$ 2.346,00 em 28/02/2026 (IPCA)
+- **Fix:** Criado `MVP/calculadora_monetaria.py` com: busca BCB API, cache local, fator diário, `corrigir_valor()`
+- **Status:** ✅ Implementado
+
+### Fix 17 — Pipeline não calculava honorários periciais (Res. CNJ 232/2016)
+- **Problema:** Tabela de honorários do CNJ não estava integrada — valores ficavam desatualizados ou eram calculados manualmente
+- **Aprendizado do cliente:** Tabela base em 13/07/2016, indexada pelo IPCA-E anualmente em janeiro. Juiz pode multiplicar por até 5×.
+- **Fix:** Criado `MVP/honorarios_cnj.py` com: tabela base Contábil (1.1–1.5), inferência do código CNJ por tipo_acao/objeto_pericia, `calcular_honorarios()`
+- **Status:** ✅ Implementado
+
+---
+
 ## Template para novos ciclos
 
 ```

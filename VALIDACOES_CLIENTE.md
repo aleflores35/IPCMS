@@ -140,6 +140,8 @@ Erros sistemáticos (2+ processos) viram entrada no `APRENDIZADOS.md`.
 | `RELATORIO TECNICO - 0808845-77.2020.8.12.0001.docx` | 02/04/2026 | Ciclo 2: idem + validação campos PASEP |
 | `PRINCIPAIS TIPOS DE DECISÕES.docx` | 02/04/2026 | Ciclo 3: hierarquia de decisões (fixes 7-10), novos campos sentenca_texto + embargos_declaracao_texto |
 | `A HIERARQUIA DAS DECISÕES.docx` | 02/04/2026 | Ciclo 4: acórdão como output (fixes 11-14), novo campo acordao_instancia, valor "anulado", múltiplos acórdãos com hierarquia STF>STJ>TRF>TJ |
+| `A SINTAXE DA CORREÇÃO MONETARIA - EXEMPLO REAL.docx` | 02/04/2026 | Ciclo 5: motor de cálculo (calculadora_monetaria.py), BCB SGS API, fórmula de fator diário, teste de referência R$ 1.500→R$ 2.346 |
+| `TABELA CNJ COM_API.xlsx` | 02/04/2026 | Ciclo 5: calculadora honorários CNJ Res. 232/2016 (honorarios_cnj.py), tabela 1.1–1.5 Contábil indexada IPCA-E |
 
 ---
 
