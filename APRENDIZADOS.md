@@ -196,6 +196,14 @@ Aprofunda o Ciclo 3 com a estrutura piramidal de instâncias e o conceito corret
 - **Arquivo:** `MVP/extrator.py`, `skills/ipcms-extrair.md`
 - **Status:** ✅ Implementado
 
+### Fix 15 — Nome pessoal do perito não reconhecido como IPC-MS
+- **Problema:** Em processos mais antigos, o IPC-MS aparece como "HELDER PEREIRA DE FIGUEIREDO" em vez de "Instituto de Perícias Científicas de MS". Pipeline não reconhecia a nomeação.
+- **Causa:** Falta de sinônimos para o perito — identificação era só por nome do instituto
+- **Aprendizado do cliente:** "HELDER PEREIRA DE FIGUEIREDO também pode ser considerado um sinônimo para IPC"
+- **Fix:** Rule 9 adicionada em `regras_absolutas` com todos os sinônimos do IPC-MS; keywords adicionadas ao selecionador
+- **Arquivo:** `MVP/extrator.py`, `MVP/selecionador_inteligente.py`
+- **Status:** ✅ Implementado
+
 ### Fix 14 — Selecionador não reconhecia tipos de recurso que geram acórdão
 - **Problema:** Páginas com "Apelação", "Agravo", "REsp" podiam ter score baixo — perder o acórdão que originou
 - **Causa:** `PALAVRAS_CHAVE_DECISAO` não incluía os recursos que originam acórdãos

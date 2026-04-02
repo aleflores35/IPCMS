@@ -526,14 +526,22 @@ registre em "paginas_criticas_ausentes".
    - Copias de acórdaos de outros processos juntadas como jurisprudencia DEVEM SER IGNORADAS para extracao de parametros.
    - Registre em "incertezas" se houver duvida sobre a pertinencia de um documento.
 
-9. OBJETO DA PERICIA:
+9. SINONIMOS DO PERITO IPC-MS:
+   O Instituto de Perícias Científicas de MS (IPC-MS) pode aparecer nos documentos de formas diferentes:
+   - "Instituto de Perícias Científicas de MS – IPC"
+   - "IPC-MS" ou "IPCMS"
+   - "HELDER PEREIRA DE FIGUEIREDO" (representante pessoal — em processos mais antigos)
+   - e-mail: hpfigueiredo@ipcms.com.br
+   Todas essas formas indicam nomeação do IPC-MS como perito. Trate-as como equivalentes.
+
+10. OBJETO DA PERICIA:
    O campo "objeto_pericia" deve ser extraido EXCLUSIVAMENTE de:
    - Decisao de nomeacao do perito
    - Decisao de saneamento / fixacao de pontos controvertidos
    - Decisao que deferriu a prova pericial
    NUNCA extraia o objeto a partir de peticoes, contestacoes ou manifestacoes das partes.
 
-10. TODAS AS DECISOES RELEVANTES:
+11. TODAS AS DECISOES RELEVANTES:
     Extraia TODAS as decisoes relevantes, nao apenas a de nomeacao. Busque obrigatoriamente:
     - Decisao de saneamento (define pontos controvertidos e parametros tecnicos da pericia)
     - Decisao que deferiu a prova pericial
@@ -542,7 +550,7 @@ registre em "paginas_criticas_ausentes".
     Os campos "decisao_saneamento_texto" e "decisao_pontos_controvertidos" devem ser preenchidos
     mesmo que a decisao de saneamento esteja em paginas diferentes da nomeacao.
 
-11. ACORDAO — DISTINCAO OBRIGATORIA:
+12. ACORDAO — DISTINCAO OBRIGATORIA:
     O Acordao e o OUTPUT de qualquer julgamento de Tribunal (TJ, TRF, STJ, STF).
     O recurso (Apelacao, Agravo, REsp, RE) ORIGINA o julgamento — o resultado e sempre um Acordao.
     "acordao_modifica_sentenca" = true SOMENTE se o acordao PROVEU o recurso e ALTEROU parametros.
@@ -553,7 +561,7 @@ registre em "paginas_criticas_ausentes".
     SE HOUVER MULTIPLOS ACORDAOS (ex: TJ + STJ no mesmo processo): o de instancia SUPERIOR prevalece.
     Hierarquia de acordaos: STF > STJ > TRF > TJ.
 
-12. EMBARGOS DE DECLARACAO:
+13. EMBARGOS DE DECLARACAO:
     Embargos de declaracao nao mudam a decisao, mas COMPLEMENTAM omissoes ou esclarecem contradicoes.
     Se os embargos esclareceram um parametro que estava ausente na sentenca/acordao (ex: data de inicio
     de juros, indice nao especificado), extraia esse complemento e preencha o campo correspondente.

@@ -16,7 +16,7 @@ from typing import List, Tuple
 
 # Padrões para detectar seções relevantes do processo judicial
 PALAVRAS_CHAVE_DECISAO = [
-    # Nomeação do perito
+    # Nomeação do perito — IPC-MS e seus representantes
     "nomeado perito",
     "nomeia perito",
     "nomeação do perito",
@@ -25,6 +25,12 @@ PALAVRAS_CHAVE_DECISAO = [
     "perícia judicial",
     "exerce as funções de perito",
     "será realizada a perícia",
+    # IPC-MS pode aparecer pelo nome do instituto OU pelo nome pessoal do perito
+    "ipc-ms",
+    "ipcms",
+    "instituto de perícias científicas",
+    "helder pereira de figueiredo",   # sinônimo de IPC em processos mais antigos
+    "hpfigueiredo@ipcms",             # e-mail do representante
     # Sentença (principal fonte de parâmetros — "manual de diretrizes" do perito)
     "pelo exposto, julgo",
     "diante do exposto, julgo",
