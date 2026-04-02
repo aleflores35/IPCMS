@@ -139,6 +139,7 @@ Erros sistemáticos (2+ processos) viram entrada no `APRENDIZADOS.md`.
 | `RELATORIO TECNICO - 0805602-14.2019.8.12.0017.docx` | 02/04/2026 | Ciclo 2: fixes 1-6 (escopo, acórdão, saneamento, precedência, OCR, jurisprudência) |
 | `RELATORIO TECNICO - 0808845-77.2020.8.12.0001.docx` | 02/04/2026 | Ciclo 2: idem + validação campos PASEP |
 | `PRINCIPAIS TIPOS DE DECISÕES.docx` | 02/04/2026 | Ciclo 3: hierarquia de decisões (fixes 7-10), novos campos sentenca_texto + embargos_declaracao_texto |
+| `A HIERARQUIA DAS DECISÕES.docx` | 02/04/2026 | Ciclo 4: acórdão como output (fixes 11-14), novo campo acordao_instancia, valor "anulado", múltiplos acórdãos com hierarquia STF>STJ>TRF>TJ |
 
 ---
 

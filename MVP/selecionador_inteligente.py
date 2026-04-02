@@ -54,6 +54,15 @@ PALAVRAS_CHAVE_DECISAO = [
     "saneamento",
     "pontos controvertidos",
     "questões de fato",
+    # Recursos que geram Acórdão (indicam presença de julgamento de Tribunal)
+    "apelação",
+    "agravo de instrumento",
+    "agravo interno",
+    "recurso especial",
+    "recurso extraordinário",
+    "resp",
+    "apelante",
+    "apelado",
 ]
 
 PALAVRAS_CHAVE_QUESITOS = [

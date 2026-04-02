@@ -63,11 +63,29 @@ Buscar e extrair **todas** as decisões relevantes:
 | Saneamento / pontos controvertidos | `decisao_saneamento_texto`, `decisao_pontos_controvertidos` |
 | Nomeação do perito | `decisao_judicial_texto`, `fls_nomeacao`, datas de nomeação |
 
-### Acórdão — distinção obrigatória
-- `acordao_resultado`: `"provido"` / `"parcialmente_provido"` / `"negado_provimento"`
-- `acordao_modifica_sentenca`: **`true` SOMENTE** se `acordao_resultado = "provido"` ou `"parcialmente_provido"` E parâmetros foram alterados
-- **"Negado provimento" = sentença mantida = `acordao_modifica_sentenca: false` sempre**
-- Se acórdão alterou parâmetro da sentença (ex: IGP-M → INPC), **usar o parâmetro do acórdão** nos campos de cálculo
+### Acórdão — conceito e distinção obrigatória
+
+**Acórdão não é um tipo de recurso** — é o OUTPUT de qualquer julgamento de Tribunal.
+O recurso (Apelação, Agravo, REsp, RE) origina o julgamento; o resultado é sempre um Acórdão.
+
+**Hierarquia entre acórdãos** (quando há múltiplos no mesmo processo):
+```
+STF > STJ > TRF/TJ
+```
+Se há acórdão do STJ e do TJ no mesmo processo, os parâmetros do STJ prevalecem.
+
+**Valores de `acordao_resultado`:**
+| Valor | Significado | Efeito nos parâmetros |
+|-------|------------|----------------------|
+| `"provido"` | Recurso provido — sentença reformada | Usar parâmetros do acórdão |
+| `"parcialmente_provido"` | Reforma parcial | Usar parâmetros do acórdão onde alterados |
+| `"negado_provimento"` | Recurso negado — sentença mantida | Usar parâmetros da sentença |
+| `"anulado"` | Sentença anulada — sem valor para perícia | Aguardar nova sentença ou usar saneamento |
+
+**Campo `acordao_instancia`:** `"TJ"` / `"TRF"` / `"STJ"` / `"STF"`
+
+- `acordao_modifica_sentenca: true` → quando `provido` ou `parcialmente_provido` com alteração de parâmetros, **ou** quando `anulado`
+- `acordao_modifica_sentenca: false` → `negado_provimento` sempre
 
 ### Embargos de Declaração — quando extrair
 - **Extrair** quando os embargos esclarecem omissão de parâmetro (ex: juros fixados sem data de início)

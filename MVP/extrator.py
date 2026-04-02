@@ -74,16 +74,26 @@ SCHEMA = {
     # Classificação
     "mora_descaracterizada": "true se o acórdão declarou mora descaracterizada, false caso contrário",
     "acordao_existe": "true se há acórdão nos documentos, false caso contrário",
+    "acordao_instancia": (
+        "Instância que proferiu o acórdão mais recente e relevante para a perícia. "
+        "Valores possíveis: 'TJ' (Tribunal de Justiça Estadual), 'TRF' (Tribunal Regional Federal), "
+        "'STJ' (Superior Tribunal de Justiça), 'STF' (Supremo Tribunal Federal). "
+        "Se houver múltiplos acórdãos de instâncias diferentes, informe a MAIS ALTA. "
+        "null se não há acórdão."
+    ),
     "acordao_resultado": (
-        "Resultado do acórdão — OBRIGATÓRIO quando acordao_existe=true. Valores possíveis: "
+        "Resultado do acórdão mais relevante — OBRIGATÓRIO quando acordao_existe=true. Valores possíveis: "
         "'provido' (recurso foi provido, sentença reformada), "
         "'parcialmente_provido' (reforma parcial), "
-        "'negado_provimento' (recurso negado, sentença mantida integralmente). "
+        "'negado_provimento' (recurso negado, sentença mantida integralmente), "
+        "'anulado' (sentença anulada — retorna ao início; sentença não tem mais valor para a perícia). "
         "null se não há acórdão."
     ),
     "acordao_modifica_sentenca": (
         "true SOMENTE se acordao_resultado='provido' ou 'parcialmente_provido' E os parâmetros "
-        "técnicos foram alterados. 'Negado provimento' = false SEMPRE. false se não há acórdão."
+        "técnicos foram alterados. 'Negado provimento' = false SEMPRE. "
+        "'anulado' = true (sentença foi anulada, seus parâmetros não valem). "
+        "false se não há acórdão."
     ),
     "palavras_chave": "Lista de palavras-chave identificadas: plano verão, poupança, PASEP, cédula rural, BTNF, IPC março/1990, securitização, PESA, exigir contas, mora descaracterizada",
 
@@ -533,9 +543,15 @@ registre em "paginas_criticas_ausentes".
     mesmo que a decisao de saneamento esteja em paginas diferentes da nomeacao.
 
 11. ACORDAO — DISTINCAO OBRIGATORIA:
+    O Acordao e o OUTPUT de qualquer julgamento de Tribunal (TJ, TRF, STJ, STF).
+    O recurso (Apelacao, Agravo, REsp, RE) ORIGINA o julgamento — o resultado e sempre um Acordao.
     "acordao_modifica_sentenca" = true SOMENTE se o acordao PROVEU o recurso e ALTEROU parametros.
     "Negado provimento" = acordao MANTEVE a sentenca = "acordao_modifica_sentenca": false.
-    Preencha "acordao_resultado" com: "provido", "parcialmente_provido" ou "negado_provimento".
+    "anulado" = sentenca foi ANULADA pelo acordao — nesse caso a sentenca NAO tem valor para a pericia.
+    Preencha "acordao_resultado" com: "provido", "parcialmente_provido", "negado_provimento" ou "anulado".
+    Preencha "acordao_instancia" com: "TJ", "TRF", "STJ" ou "STF" (instancia que proferiu o acordao).
+    SE HOUVER MULTIPLOS ACORDAOS (ex: TJ + STJ no mesmo processo): o de instancia SUPERIOR prevalece.
+    Hierarquia de acordaos: STF > STJ > TRF > TJ.
 
 12. EMBARGOS DE DECLARACAO:
     Embargos de declaracao nao mudam a decisao, mas COMPLEMENTAM omissoes ou esclarecem contradicoes.
@@ -614,7 +630,9 @@ a elaboracao de um laudo pericial.
 ATENCAO ESPECIAL — busque TODAS as decisoes relevantes no texto:
 - Decisao de saneamento (fixa pontos controvertidos e parametros tecnicos) → preencha "decisao_saneamento_texto" e "decisao_pontos_controvertidos"
 - Decisao de nomeacao do perito → preencha "decisao_judicial_texto", "fls_nomeacao", datas de nomeacao
-- Acordaos (resultado: provido / negado provimento) → preencha "acordao_resultado" e "acordao_modifica_sentenca"
+- Acordaos → preencha "acordao_resultado", "acordao_modifica_sentenca" e "acordao_instancia" (TJ/TRF/STJ/STF).
+  Se ha multiplos acordaos de instancias diferentes, o de instancia SUPERIOR prevalece (STF>STJ>TRF>TJ).
+  Se o acordao ANULOU a sentenca, "acordao_resultado"="anulado" e a sentenca nao tem valor para a pericia.
 - O campo "objeto_pericia" deve vir EXCLUSIVAMENTE de decisoes judiciais, NUNCA de peticoes das partes.
 - O campo "tipo_acao" deve vir da CAPA DO PROCESSO (autuacao/distribuicao do Tribunal), que contem a classe processual oficial (ex: "Procedimento Comum Civel", "Cumprimento de Sentenca", "Execucao de Titulo Extrajudicial"). NUNCA use o cabecalho de peticoes das partes para preencher tipo_acao.
 
@@ -752,6 +770,8 @@ Retorne o JSON:"""
     # ------------------------------------------------------------------ #
     resultado_acordao = dados.get("acordao_resultado")
     modifica = dados.get("acordao_modifica_sentenca")
+    instancia_acordao = dados.get("acordao_instancia")
+
     if resultado_acordao == "provido" and modifica is False:
         incertezas = dados.get("incertezas") or []
         incertezas.append({
@@ -765,6 +785,10 @@ Retorne o JSON:"""
         dados["incertezas"] = incertezas
         print("  AVISO: Contradicao detectada — acordao_resultado='provido' mas "
               "acordao_modifica_sentenca=False. Registrado em incertezas.")
+
+    if resultado_acordao == "anulado":
+        print("  AVISO: Acordao ANULOU a sentenca — parametros da sentenca nao valem para a pericia. "
+              f"Instancia: {instancia_acordao or 'nao identificada'}.")
 
     # ------------------------------------------------------------------ #
     # Sumario final                                                       #

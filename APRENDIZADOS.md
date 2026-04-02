@@ -165,6 +165,46 @@ Os aprendizados foram incorporados globalmente no pipeline.
 
 ---
 
+## Ciclo 4 — 02/04/2026 (Devolutiva: hierarquia das decisões — instâncias)
+
+**Fonte:** Documento "A HIERARQUIA DAS DECISÕES.docx" enviado pelo cliente (Bruno)
+**Arquivos copiados para:** `Referências/A HIERARQUIA DAS DECISÕES.docx`
+
+Aprofunda o Ciclo 3 com a estrutura piramidal de instâncias e o conceito correto de Acórdão.
+
+### Fix 11 — Acórdão tratado como tipo de recurso, não como output
+- **Problema:** Pipeline buscava o termo "acórdão" sem entender que é o resultado de QUALQUER julgamento de Tribunal
+- **Causa:** Falta de conhecimento da estrutura processual — Apelação, Agravo, REsp e RE todos resultam em Acórdão
+- **Aprendizado do cliente:** "Não trate Acórdão como tipo de recurso, mas como o Objeto de Saída (Output) de qualquer julgamento feito por um Tribunal"
+- **Fix:** Rule 11 reescrita enfatizando que Acórdão é output; `acordao_instancia` novo campo (TJ/TRF/STJ/STF)
+- **Arquivo:** `MVP/extrator.py`
+- **Status:** ✅ Implementado
+
+### Fix 12 — Sem tratamento de acórdão que ANULA a sentença
+- **Problema:** `acordao_resultado` não tinha o valor "anulado" — sentença anulada era tratada como "modificada"
+- **Causa:** Schema não previa o caso de anulação completa (diferente de reforma parcial)
+- **Aprendizado do cliente:** "Se o Acórdão anular a Sentença, em termos práticos ela deixa de ter valor para a Perícia"
+- **Fix:** Novo valor `"anulado"` em `acordao_resultado`; validação pós-extração emite AVISO quando detectado
+- **Arquivo:** `MVP/extrator.py`
+- **Status:** ✅ Implementado
+
+### Fix 13 — Múltiplos acórdãos sem hierarquia definida
+- **Problema:** Se há acórdão do TJ e do STJ no mesmo processo, pipeline não sabia qual usar
+- **Causa:** Sem regra de hierarquia entre instâncias de acórdão
+- **Aprendizado do cliente:** "O que vale é sempre a decisão da instância mais alta" — STF > STJ > TRF > TJ
+- **Fix:** Rule 11 e ATENCAO do prompt instruem: se múltiplos acórdãos, usar o de instância superior
+- **Arquivo:** `MVP/extrator.py`, `skills/ipcms-extrair.md`
+- **Status:** ✅ Implementado
+
+### Fix 14 — Selecionador não reconhecia tipos de recurso que geram acórdão
+- **Problema:** Páginas com "Apelação", "Agravo", "REsp" podiam ter score baixo — perder o acórdão que originou
+- **Causa:** `PALAVRAS_CHAVE_DECISAO` não incluía os recursos que originam acórdãos
+- **Fix:** Adicionado: apelação, agravo de instrumento, agravo interno, recurso especial, recurso extraordinário, REsp
+- **Arquivo:** `MVP/selecionador_inteligente.py`
+- **Status:** ✅ Implementado
+
+---
+
 ## Template para novos ciclos
 
 ```
