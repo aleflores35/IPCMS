@@ -88,6 +88,11 @@ SCHEMA = {
     "palavras_chave": "Lista de palavras-chave identificadas: plano verão, poupança, PASEP, cédula rural, BTNF, IPC março/1990, securitização, PESA, exigir contas, mora descaracterizada",
 
     # Decisões — extrair TODAS, não só a de nomeação
+    "sentenca_texto": (
+        "Transcrição dos trechos da SENTENÇA que fixam os parâmetros técnicos da perícia: "
+        "índices, taxas de juros, base de cálculo, período de apuração, critérios de atualização. "
+        "É a principal fonte de parâmetros quando não há acórdão. null se não localizada."
+    ),
     "decisao_saneamento_texto": (
         "Transcrição literal da decisão de saneamento que define os pontos controvertidos "
         "e os parâmetros técnicos da perícia (juros, índices, RLA, comissão de permanência etc.). "
@@ -97,6 +102,11 @@ SCHEMA = {
         "Lista dos pontos controvertidos fixados pelo juiz para a perícia, extraída da decisão "
         "de saneamento. Ex: ['verificar se houve aplicação do IPC-DI FGV', 'apurar RLA previsto na LC 26/75']. "
         "null se não localizado."
+    ),
+    "embargos_declaracao_texto": (
+        "Transcrição do trecho de Embargos de Declaração que complementa ou esclarece parâmetros "
+        "da sentença/acórdão (ex: data de início de juros não especificada, índice omitido). "
+        "null se não há embargos ou se eles não alteram parâmetros técnicos."
     ),
 
     # Campos específicos M6a — Contrato Bancário / Auditoria de Conformidade
@@ -485,12 +495,19 @@ texto ilegivel, informacao contraditoria entre pecas), registre em "incertezas" 
 registre em "paginas_criticas_ausentes".
 6. Em caso de duvida entre dois valores possiveis, use null e explique em "incertezas".
 
-7. PRECEDENCIA DE FONTES (ordem decrescente de confiabilidade):
-   (a) Documentos oficiais do Tribunal: capa do processo, decisoes judiciais, acórdaos, certidoes.
-   (b) Documentos juntados pelas partes com referencia ao processo: contratos, extratos bancários.
-   (c) Peticoes e manifestacoes das partes.
-   Quando houver conflito entre fontes de niveis diferentes, prevalece a fonte de maior nivel.
-   NAO gere alerta de incerteza para divergencias entre nivel (c) e niveis (a)/(b) — apenas use o valor do nivel superior.
+7. HIERARQUIA DE DECISOES JUDICIAIS (ordem decrescente de autoridade):
+   (a) ACORDAO — decisao colegiada do Tribunal (TJ/TRF/STJ/STF). Hierarquicamente superior a sentenca.
+       Se o acordao alterou qualquer parametro (indice, taxa, juros, prazo), o parametro do ACORDAO prevalece.
+   (b) SENTENCA — encerra a 1a instancia; e o "manual de diretrizes" do perito quando nao ha acordao.
+   (c) EMBARGOS DE DECLARACAO — esclarecem omissoes, contradicoes ou obscuridades da sentenca/acordao.
+       Se os embargos complementaram um parametro faltante (ex: data de inicio de juros), o complemento vale.
+   (d) DECISAO DE SANEAMENTO — fixa pontos controvertidos, nomeia perito, define objeto da pericia.
+   (e) DECISAO INTERLOCUTORIA — resolve questoes incidentes (ex: tutela de urgencia, pericia de vistoria).
+   (f) DESPACHO — impulso processual; NAO estabelece parametros tecnicos.
+   (g) Documentos juntados pelas partes: contratos, extratos bancarios.
+   (h) Peticoes e manifestacoes das partes.
+   REGRA: sempre use o parametro da fonte de maior autoridade.
+   NAO gere alerta de incerteza para divergencias entre niveis (g)/(h) e niveis (a)-(f).
 
 8. FILTRO DE PERTINENCIA DE DOCUMENTOS:
    Antes de extrair qualquer parametro tecnico (indices, taxas, juros, prazos), verifique se o documento
@@ -518,7 +535,13 @@ registre em "paginas_criticas_ausentes".
 11. ACORDAO — DISTINCAO OBRIGATORIA:
     "acordao_modifica_sentenca" = true SOMENTE se o acordao PROVEU o recurso e ALTEROU parametros.
     "Negado provimento" = acordao MANTEVE a sentenca = "acordao_modifica_sentenca": false.
-    Preencha "acordao_resultado" com: "provido", "parcialmente_provido" ou "negado_provimento"."""
+    Preencha "acordao_resultado" com: "provido", "parcialmente_provido" ou "negado_provimento".
+
+12. EMBARGOS DE DECLARACAO:
+    Embargos de declaracao nao mudam a decisao, mas COMPLEMENTAM omissoes ou esclarecem contradicoes.
+    Se os embargos esclareceram um parametro que estava ausente na sentenca/acordao (ex: data de inicio
+    de juros, indice nao especificado), extraia esse complemento e preencha o campo correspondente.
+    Preencha "embargos_declaracao_texto" com a transcricao literal do trecho relevante dos embargos."""
 
     # ------------------------------------------------------------------ #
     # Etapa 2: Opus/Gemini pass 1 — extracao completa das paginas criticas #

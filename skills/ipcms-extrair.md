@@ -25,12 +25,19 @@ description: Extração 2-pass de dados jurídicos de PDFs para laudos periciais
 - **NUNCA omitir conflitos** — datas, valores ou nomes diferentes em páginas diferentes vão para `incertezas`
 - Campos com dúvida razoável → reportar em `incertezas` mesmo que aparentemente válidos
 
-### Precedência de fontes (ordem decrescente de confiabilidade)
-1. **Documentos oficiais do Tribunal** — capa do processo, decisões judiciais, acórdãos, certidões
-2. **Documentos juntados pelas partes** referentes ao processo — contratos, extratos bancários
-3. **Petições e manifestações das partes**
+### Hierarquia de decisões judiciais (Regra 7 — ordem decrescente de autoridade)
 
-> Conflito entre fonte 3 e fontes 1/2 → usa a fonte superior **sem gerar alerta de incerteza**. Alertas só para conflitos dentro do mesmo nível.
+| Nível | Tipo | O que define | Campo principal |
+|-------|------|-------------|-----------------|
+| 1 | **Acórdão** | Decisão colegiada do Tribunal — **superior à sentença**. Se alterou índice/taxa, prevalece sobre tudo. | `acordao_resultado`, `acordao_modifica_sentenca` |
+| 2 | **Sentença** | Encerra 1ª instância. "Manual de diretrizes" do perito quando não há acórdão. | `sentenca_texto` |
+| 3 | **Embargos de Declaração** | **Complementam** omissões da sentença/acórdão (ex: data de início de juros omitida). | `embargos_declaracao_texto` |
+| 4 | **Decisão de Saneamento** | Fixa pontos controvertidos, nomeia perito, define objeto da perícia. | `decisao_saneamento_texto`, `decisao_pontos_controvertidos` |
+| 5 | **Decisão Interlocutória** | Resolve questões incidentes (tutela de urgência, substituição de perito etc.). | — |
+| 6 | **Despacho** | Impulso processual. **Não estabelece parâmetros técnicos.** | — |
+| 7 | **Documentos das partes** | Contratos, extratos, petições. Menor autoridade. | — |
+
+> **Regra de conflito:** sempre use o parâmetro da fonte de **maior autoridade**. Não gere alerta de incerteza para divergências entre nível 7 e níveis 1–6.
 
 ### Filtro de pertinência de documentos
 Antes de extrair qualquer parâmetro técnico (índices, taxas, juros), verificar se o documento pertence ao processo em análise:
@@ -50,14 +57,22 @@ Antes de extrair qualquer parâmetro técnico (índices, taxas, juros), verifica
 Buscar e extrair **todas** as decisões relevantes:
 | Decisão | Campos a preencher |
 |---|---|
+| Acórdão | `acordao_resultado`, `acordao_modifica_sentenca` |
+| Sentença | `sentenca_texto` (parâmetros: índices, juros, base, período) |
+| Embargos de Declaração | `embargos_declaracao_texto` (só se complementarem parâmetros) |
 | Saneamento / pontos controvertidos | `decisao_saneamento_texto`, `decisao_pontos_controvertidos` |
 | Nomeação do perito | `decisao_judicial_texto`, `fls_nomeacao`, datas de nomeação |
-| Acórdão | `acordao_resultado`, `acordao_modifica_sentenca`, `data_acordao` |
 
 ### Acórdão — distinção obrigatória
 - `acordao_resultado`: `"provido"` / `"parcialmente_provido"` / `"negado_provimento"`
 - `acordao_modifica_sentenca`: **`true` SOMENTE** se `acordao_resultado = "provido"` ou `"parcialmente_provido"` E parâmetros foram alterados
 - **"Negado provimento" = sentença mantida = `acordao_modifica_sentenca: false` sempre**
+- Se acórdão alterou parâmetro da sentença (ex: IGP-M → INPC), **usar o parâmetro do acórdão** nos campos de cálculo
+
+### Embargos de Declaração — quando extrair
+- **Extrair** quando os embargos esclarecem omissão de parâmetro (ex: juros fixados sem data de início)
+- **Ignorar** quando apenas repetem o que já está na sentença/acórdão
+- Recurso possível contra: qualquer decisão (Interlocutória, Sentença, Decisão Monocrática, Acórdão)
 
 ---
 

@@ -132,6 +132,16 @@ Erros sistemáticos (2+ processos) viram entrada no `APRENDIZADOS.md`.
 
 ---
 
+## Documentos de referência enviados pelo cliente
+
+| Arquivo | Data | Impacto no pipeline |
+|---------|------|---------------------|
+| `RELATORIO TECNICO - 0805602-14.2019.8.12.0017.docx` | 02/04/2026 | Ciclo 2: fixes 1-6 (escopo, acórdão, saneamento, precedência, OCR, jurisprudência) |
+| `RELATORIO TECNICO - 0808845-77.2020.8.12.0001.docx` | 02/04/2026 | Ciclo 2: idem + validação campos PASEP |
+| `PRINCIPAIS TIPOS DE DECISÕES.docx` | 02/04/2026 | Ciclo 3: hierarquia de decisões (fixes 7-10), novos campos sentenca_texto + embargos_declaracao_texto |
+
+---
+
 ## Rastreamento de erros sistemáticos
 
 Erros que aparecem em múltiplos processos são candidatos a fix no pipeline.

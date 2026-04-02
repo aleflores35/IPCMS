@@ -16,6 +16,7 @@ from typing import List, Tuple
 
 # Padrões para detectar seções relevantes do processo judicial
 PALAVRAS_CHAVE_DECISAO = [
+    # Nomeação do perito
     "nomeado perito",
     "nomeia perito",
     "nomeação do perito",
@@ -24,6 +25,35 @@ PALAVRAS_CHAVE_DECISAO = [
     "perícia judicial",
     "exerce as funções de perito",
     "será realizada a perícia",
+    # Sentença (principal fonte de parâmetros — "manual de diretrizes" do perito)
+    "pelo exposto, julgo",
+    "diante do exposto, julgo",
+    "ante o exposto, julgo",
+    "julgo procedente",
+    "julgo improcedente",
+    "julgo parcialmente procedente",
+    "sentença",
+    # Acórdão (hierarquicamente superior à sentença)
+    "acórdão",
+    "acordam os desembargadores",
+    "dou provimento",
+    "nego provimento",
+    "dou parcial provimento",
+    "recurso provido",
+    "recurso não provido",
+    # Embargos de Declaração (complementam parâmetros omitidos)
+    "embargos de declaração",
+    "embargos declaratórios",
+    "omissão",
+    "contradição",
+    "obscuridade",
+    # Decisão Monocrática (relator decide sozinho no Tribunal)
+    "decisão monocrática",
+    "monocraticamente",
+    # Decisão de Saneamento
+    "saneamento",
+    "pontos controvertidos",
+    "questões de fato",
 ]
 
 PALAVRAS_CHAVE_QUESITOS = [

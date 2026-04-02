@@ -124,6 +124,47 @@ Esses aprendizados são implementados no código e nas skills imediatamente.
 
 ---
 
+## Ciclo 3 — 02/04/2026 (Devolutiva: tipos de decisão judicial)
+
+**Fonte:** Documento "PRINCIPAIS TIPOS DE DECISÕES.docx" enviado pelo cliente (Bruno)
+**Arquivos copiados para:** `Referências/PRINCIPAIS TIPOS DE DECISÕES.docx`
+
+Este documento explica a hierarquia e função de cada tipo de decisão judicial no contexto da perícia.
+Os aprendizados foram incorporados globalmente no pipeline.
+
+### Fix 7 — Hierarquia de decisões era genérica ("documentos oficiais do Tribunal")
+- **Problema:** Rule 7 tratava todos os documentos do Tribunal no mesmo nível, sem distinguir Acórdão de Despacho
+- **Causa:** Falta de conhecimento detalhado da hierarquia processual
+- **Aprendizado do cliente:** Acórdão > Sentença > Embargos de Declaração > Decisão de Saneamento > Decisão Interlocutória > Despacho
+- **Fix:** Rule 7 em `regras_absolutas` reescrita com 8 níveis explícitos. Se acórdão alterou parâmetro, prevalece sobre sentença.
+- **Arquivo:** `MVP/extrator.py`, `skills/ipcms-extrair.md`
+- **Status:** ✅ Implementado
+
+### Fix 8 — Embargos de Declaração não eram extraídos
+- **Problema:** Pipeline ignorava Embargos de Declaração — perdia parâmetros complementados por eles
+- **Causa:** Não havia regra nem campo para esse tipo de decisão
+- **Aprendizado do cliente:** Embargos frequentemente esclarecem omissões críticas (ex: "juros moratórios desde quando?")
+- **Fix:** Rule 12 adicionada + novo campo `embargos_declaracao_texto` no SCHEMA
+- **Arquivo:** `MVP/extrator.py`
+- **Status:** ✅ Implementado
+
+### Fix 9 — Sentença não tinha campo dedicado para parâmetros técnicos
+- **Problema:** Parâmetros da sentença eram capturados em campos dispersos; não havia campo para transcrição da sentença
+- **Causa:** Pipeline focava na decisão de nomeação, não na sentença como "manual de diretrizes"
+- **Aprendizado do cliente:** A sentença é o documento primário de parâmetros quando não há acórdão
+- **Fix:** Novo campo `sentenca_texto` no SCHEMA para capturar os trechos de parâmetros da sentença
+- **Arquivo:** `MVP/extrator.py`
+- **Status:** ✅ Implementado
+
+### Fix 10 — Selecionador não reconhecia Sentença, Acórdão e Embargos como páginas críticas
+- **Problema:** Páginas com sentença/acórdão/embargos podiam ter score baixo e cair em tier BAIXA
+- **Causa:** `PALAVRAS_CHAVE_DECISAO` listava só variações de "nomeação do perito"
+- **Fix:** Expandido para incluir: "julgo procedente/improcedente", "acórdão", "dou/nego provimento", "embargos de declaração", "saneamento", "pontos controvertidos", "decisão monocrática"
+- **Arquivo:** `MVP/selecionador_inteligente.py`
+- **Status:** ✅ Implementado
+
+---
+
 ## Template para novos ciclos
 
 ```
