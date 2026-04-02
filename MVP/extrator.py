@@ -11,6 +11,7 @@ from google.genai import types as genai_types
 from dotenv import load_dotenv
 from selecionador_preciso import processar_pdf_preciso, validar_tier_secundario_gemini
 from selecionador_inteligente import classificar_paginas_3_tiers
+from extrator_tabelas import extrair_tabelas_imagem
 
 load_dotenv()
 _gemini_key = os.environ.get("GEMINI_API_KEY")
@@ -699,7 +700,19 @@ Retorne o JSON:"""
         print(f"\n  Nenhuma pagina secundaria disponivel para pass 2.")
 
     # ------------------------------------------------------------------ #
-    # Etapa 5: Metadados de auditoria                                     #
+    # Etapa 5: OCR de tabelas em imagem (extratos bancários escaneados)   #
+    # Ativa quando operacoes_extrato ainda está vazio após ambos os passes #
+    # ------------------------------------------------------------------ #
+    if not dados.get("operacoes_extrato"):
+        try:
+            operacoes_ocr = extrair_tabelas_imagem(pasta_path, dados)
+            if operacoes_ocr:
+                dados["operacoes_extrato"] = operacoes_ocr
+        except Exception as e:
+            print(f"  AVISO: OCR de tabelas falhou (nao critico): {e}")
+
+    # ------------------------------------------------------------------ #
+    # Etapa 6: Metadados de auditoria                                     #
     # ------------------------------------------------------------------ #
     campos_ainda_nulos = [c for c in campos_criticos_efetivos if not dados.get(c)]
 

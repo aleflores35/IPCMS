@@ -189,6 +189,28 @@ Buscar e extrair **todas** as decisões relevantes:
 
 ---
 
+## Extração de tabelas em imagem (OCR — extrator_tabelas.py)
+
+Ativado automaticamente na **Etapa 5** do pipeline quando `operacoes_extrato` está vazio após os 2 passes textuais.
+
+**Critérios de detecção de página candidata:**
+- Página com imagens e < 800 chars de texto → provavelmente extrato escaneado
+- Página com palavras-chave de tabela (saldo, débito, crédito, rendimento) e texto curto
+
+**Modelo:** `claude-sonnet-4-6` com visão (base64 PNG, zoom 2x para qualidade)
+
+**Saída por lançamento:**
+```json
+{"data": "01/03/1989", "historico": "Rendimento", "valor": 42.50, "saldo": 1042.50,
+ "tipo": "credito", "_pagina": 5, "_fonte": "processo.pdf"}
+```
+
+**Limites de segurança:** máximo 30 páginas por execução (controle de custo)
+
+**Uso pelo perito:** os dados extraídos são para **conferência visual** — o perito valida e corrige antes de usar na planilha final.
+
+---
+
 ## Aprendizados dos testes (processos 0805602 e 0808845)
 
 1. **Objeto da perícia** — IA tendia a usar termos de petições; corrigido: usar apenas decisões judiciais
