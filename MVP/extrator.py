@@ -593,6 +593,7 @@ ATENCAO ESPECIAL — busque TODAS as decisoes relevantes no texto:
 - Decisao de nomeacao do perito → preencha "decisao_judicial_texto", "fls_nomeacao", datas de nomeacao
 - Acordaos (resultado: provido / negado provimento) → preencha "acordao_resultado" e "acordao_modifica_sentenca"
 - O campo "objeto_pericia" deve vir EXCLUSIVAMENTE de decisoes judiciais, NUNCA de peticoes das partes.
+- O campo "tipo_acao" deve vir da CAPA DO PROCESSO (autuacao/distribuicao do Tribunal), que contem a classe processual oficial (ex: "Procedimento Comum Civel", "Cumprimento de Sentenca", "Execucao de Titulo Extrajudicial"). NUNCA use o cabecalho de peticoes das partes para preencher tipo_acao.
 
 Retorne APENAS um objeto JSON valido com os campos abaixo.
 Para campos nao encontrados, use null.
@@ -722,6 +723,25 @@ Retorne o JSON:"""
     ]
 
     dados["_campos_ainda_nulos"] = campos_ainda_nulos
+
+    # ------------------------------------------------------------------ #
+    # Validacao pos-extracao: contradicoes logicas                        #
+    # ------------------------------------------------------------------ #
+    resultado_acordao = dados.get("acordao_resultado")
+    modifica = dados.get("acordao_modifica_sentenca")
+    if resultado_acordao == "provido" and modifica is False:
+        incertezas = dados.get("incertezas") or []
+        incertezas.append({
+            "campo": "acordao_modifica_sentenca",
+            "problema": (
+                "Contradicao: acordao_resultado='provido' mas acordao_modifica_sentenca=False. "
+                "Verificar manualmente o acordao — pode haver multiplos acordaos no processo "
+                "ou o provimento pode ser parcial."
+            )
+        })
+        dados["incertezas"] = incertezas
+        print("  AVISO: Contradicao detectada — acordao_resultado='provido' mas "
+              "acordao_modifica_sentenca=False. Registrado em incertezas.")
 
     # ------------------------------------------------------------------ #
     # Sumario final                                                       #

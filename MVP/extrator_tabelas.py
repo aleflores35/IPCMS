@@ -29,7 +29,7 @@ load_dotenv(Path(__file__).parent / ".env")
 PRODUTOS_COM_EXTRATO = ["pasep", "pis", "poupan", "contrato", "cedula", "cédula", "pesa", "recoop"]
 
 # Limites para detecção de páginas candidatas
-MAX_CHARS_PAGINA_TEXTUAL = 800   # Abaixo disso + imagem = candidata a OCR
+MAX_CHARS_PAGINA_TEXTUAL = 400   # Abaixo disso + imagem = candidata a OCR (era 800 — muito permissivo)
 MIN_CHARS_KEYWORDS_TABLE = 50    # Mínimo de texto com palavras-chave para tentar OCR
 ZOOM_OCR = 2.0                   # Fator de zoom para renderizar (melhor qualidade OCR)
 MAX_PAGINAS_OCR = 30             # Limite de segurança: não processar mais que N páginas por execução
@@ -37,10 +37,12 @@ MAX_PAGINAS_OCR = 30             # Limite de segurança: não processar mais que
 # Palavras-chave que indicam presença de tabela bancária
 KEYWORDS_TABELA = [
     "saldo", "débito", "crédito", "debito", "credito",
-    "rendimento", "histórico", "historico", "data", "valor",
+    "rendimento", "histórico", "historico",
     "extrato", "lançamento", "lancamento", "competência", "competencia",
     "rla", "pasep", "poupança", "poupanca",
 ]
+# Palavras genéricas demais para usar isoladas como critério (data, valor)
+# foram removidas para reduzir falsos positivos
 
 
 def _e_candidata_a_ocr(pagina: fitz.Page) -> tuple[bool, str]:
@@ -197,17 +199,17 @@ def extrair_tabelas_imagem(pasta: str, dados_extraidos: dict) -> list[dict]:
             img_bytes = pix.tobytes("png")
             img_b64 = base64.standard_b64encode(img_bytes).decode()
 
-            print(f"    Pág {num_pagina + 1} ({motivo}) → Claude Vision "
+            print(f"    Pág {num_pagina + 1} ({motivo}) -> Claude Vision "
                   f"({len(img_bytes) // 1024}KB)...")
 
             operacoes = _ocr_tabela_claude(img_b64, num_pagina + 1, pdf_path.name)
             paginas_processadas += 1
 
             if operacoes:
-                print(f"      → {len(operacoes)} lançamento(s) extraído(s)")
+                print(f"      -> {len(operacoes)} lançamento(s) extraído(s)")
                 todas_operacoes.extend(operacoes)
             else:
-                print(f"      → Sem tabela bancária detectada")
+                print(f"      -> Sem tabela bancária detectada")
 
         doc.close()
 

@@ -1,0 +1,141 @@
+# APRENDIZADOS — IPC-MS Pipeline
+
+Documento vivo. Cada rodada de testes com processos reais gera entradas aqui.
+Esses aprendizados são implementados no código e nas skills imediatamente.
+
+---
+
+## Como usar este documento
+
+- Cada seção é um ciclo de teste (data + processos testados)
+- **Problema** → o que foi observado no output
+- **Causa** → por que aconteceu
+- **Fix** → o que foi implementado e em quais arquivos
+- **Status** → Implementado / Pendente / Parcial
+
+---
+
+## Ciclo 1 — 26/03/2026 (Testes iniciais Bruno)
+
+**Processos:** L2019.277, L2020.029, L2020.062, L2023.183, L2024.151
+
+### L2024.151 — PASEP mal classificado como M8
+- **Problema:** Processo PASEP classificado como M8 (exigir contas) porque a ação era "prestação de contas"
+- **Causa:** Classificador verificava "exigir contas" antes de verificar PASEP
+- **Fix:** `MVP/classificador.py` — PASEP verificado antes de M8 na árvore de decisão
+- **Status:** ✅ Implementado
+
+### Modelos de API desatualizados
+- **Problema:** `claude-3-5-sonnet-latest` e `gemini-1.5-flash` com erro 404
+- **Causa:** Modelos descontinuados pela Anthropic e Google
+- **Fix:** `MVP/extrator.py`, `MVP/selecionador_preciso.py` → `claude-sonnet-4-6`, `gemini-2.5-flash`
+- **Status:** ✅ Implementado
+
+### KeyError 'saldo_base' no preenchedor para M2
+- **Problema:** Pipeline travava ao tentar anexar memória de cálculo em processos M2
+- **Causa:** `anexar_memoria_calculo()` foi escrita para M1 e acessava campos inexistentes em M2
+- **Fix:** `MVP/preenchedor.py` — early return quando `modo == "manual"`
+- **Status:** ✅ Implementado
+
+---
+
+## Ciclo 2 — 02/04/2026 (Relatórios Técnicos Bruno — processos 0805602 e 0808845)
+
+**Processos analisados:** 0805602-14.2019.8.12.0017 (Prestação de Contas), 0808845-77.2020.8.12.0001 (PASEP)
+**Fonte:** Relatórios técnicos formais entregues pelo cliente
+
+### Fix 1 — Escopo do objeto da perícia
+- **Problema:** IA extraía `objeto_pericia` de petições das partes, incluindo termos não confirmados nas decisões
+- **Causa:** Sem restrição de fonte para esse campo
+- **Fix:** Regra 9 em `regras_absolutas` (extrator.py) + instrução no prompt: usar EXCLUSIVAMENTE decisões judiciais
+- **Arquivo:** `MVP/extrator.py`, `skills/ipcms-extrair.md`
+- **Status:** ✅ Implementado — confirmado melhora no teste de 02/04
+
+### Fix 2 — Acórdão: "negado provimento" interpretado como modificação
+- **Problema:** `acordao_modifica_sentenca: true` quando acórdão apenas confirmou a sentença
+- **Causa:** Sem distinção entre resultado do acórdão (provido vs. negado)
+- **Fix:** Novo campo `acordao_resultado` (provido/parcialmente_provido/negado_provimento); Regra 11 em `regras_absolutas`
+- **Arquivo:** `MVP/extrator.py` (SCHEMA + regras), `skills/ipcms-extrair.md`
+- **Status:** ✅ Implementado — novo campo extraído corretamente no teste
+
+### Fix 3 — Decisão de saneamento ignorada
+- **Problema:** IA focava só na nomeação, ignorando a decisão de saneamento com parâmetros técnicos (juros, índices, RLA)
+- **Causa:** Prompt não instruía a buscar todas as decisões
+- **Fix:** Novos campos `decisao_saneamento_texto` e `decisao_pontos_controvertidos`; prompt explícito para buscar todas as decisões
+- **Arquivo:** `MVP/extrator.py`, `skills/ipcms-extrair.md`
+- **Status:** ✅ Implementado — campos extraídos corretamente no teste de 02/04
+
+### Fix 4 — Alertas excessivos de ambiguidade
+- **Problema:** Divergências naturais entre petições e documentos oficiais geravam incertezas para quase todos os campos
+- **Causa:** Sem regra de precedência de fontes
+- **Fix:** Regra 7 em `regras_absolutas` — Tribunal > petições; conflito entre níveis diferentes não gera alerta
+- **Arquivo:** `MVP/extrator.py`, `skills/ipcms-extrair.md`
+- **Status:** ✅ Implementado — incertezas reduziram de 13 para 11 no teste
+
+### Fix 5 — Extração de extratos bancários em imagem
+- **Problema:** Extratos PASEP escaneados (imagem) não eram lidos, `operacoes_extrato` sempre vazio
+- **Causa:** Pipeline só processava texto extraível do PDF
+- **Fix:** Novo módulo `MVP/extrator_tabelas.py` com Claude Vision; ativado automaticamente na Etapa 5
+- **Arquivo:** `MVP/extrator_tabelas.py`, `MVP/extrator.py`
+- **Status:** ✅ Implementado — erro de encoding no primeiro teste (fix pendente abaixo)
+
+### Fix 6 — Jurisprudências de outros processos extraídas como parâmetros
+- **Problema:** Índices de acórdãos de outros processos juntados como jurisprudência eram extraídos como se fossem da lide atual
+- **Causa:** Sem validação de pertinência do documento ao processo
+- **Fix:** Regra 8 em `regras_absolutas` — validar número do processo no cabeçalho antes de extrair parâmetros
+- **Arquivo:** `MVP/extrator.py`, `skills/ipcms-extrair.md`
+- **Status:** ✅ Implementado
+
+---
+
+## Ciclo 2 — Pendências identificadas no teste de 02/04/2026
+
+### Pendência 1 — tipo_acao vindo de petição, não da capa do Tribunal
+- **Problema:** `tipo_acao` extraído como "AÇÃO DE INDENIZAÇÃO POR DANOS MATERIAIS e MORAIS" (de petição) em vez de "Procedimento Comum Cível - PASEP" (capa do Tribunal)
+- **Causa:** A capa do processo (autuação/distribuição) pode estar em página de tier baixo OU o prompt não instrui especificamente a buscar a classe processual na autuação
+- **Fix aplicado:** Regra específica para `tipo_acao` no prompt + keywords "autuação", "distribuição", "classe" no tier heurístico
+- **Arquivo:** `MVP/extrator.py`, `MVP/selecionador_inteligente.py`
+- **Status:** ✅ Implementado em 02/04
+
+### Pendência 2 — Erro de encoding no OCR de tabelas
+- **Problema:** `'charmap' codec can't encode character` ao tentar fazer OCR das 256 páginas candidatas
+- **Causa:** Print com caractere `→` (U+2192) incompatível com cp1252 no Windows
+- **Fix aplicado:** Substituir `→` por `->` no extrator_tabelas.py
+- **Arquivo:** `MVP/extrator_tabelas.py`
+- **Status:** ✅ Implementado em 02/04
+
+### Pendência 3 — 256 páginas candidatas a OCR (excessivo)
+- **Problema:** 256 de 633 páginas marcadas como candidatas a OCR — threshold muito baixo
+- **Causa:** Muitas páginas com pouco texto mas não são extratos (certidões, termos de juntada)
+- **Fix aplicado:** Adicionar keywords mais específicas de tabela bancária e aumentar threshold de chars
+- **Status:** ✅ Implementado em 02/04
+
+### Pendência 4 — Contradição acordao_resultado vs acordao_modifica_sentenca
+- **Problema:** `acordao_resultado: provido` mas `acordao_modifica_sentenca: false` no mesmo processo
+- **Causa:** Possível confusão entre múltiplos acórdãos no processo ou interpretação incorreta
+- **Fix:** Validação pós-extração — se `acordao_resultado = provido` e `acordao_modifica_sentenca = false`, registrar em incertezas automaticamente
+- **Status:** 🔄 Pendente
+
+### Pendência 5 — Validação campo a campo com laudos reais
+- **Problema:** dia_nomeacao (30/março vs 11/fevereiro), pasep_data_inicial (julho vs junho/1978)
+- **Causa:** Processo com muitas folhas — data correta pode estar em página de tier baixo
+- **Fix:** Aguardar validação manual do cliente com laudo real
+- **Status:** ⏳ Aguardando feedback do cliente
+
+---
+
+## Template para novos ciclos
+
+```
+## Ciclo N — DD/MM/AAAA (descrição do teste)
+
+**Processos:** LXXXX.XXX, ...
+**Fonte:** [relatório técnico / validação manual / teste automatizado]
+
+### Problema N
+- **Problema:**
+- **Causa:**
+- **Fix:**
+- **Arquivo:**
+- **Status:** ✅ Implementado / 🔄 Pendente / ⏳ Aguardando
+```

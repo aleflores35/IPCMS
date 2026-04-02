@@ -113,6 +113,7 @@ def calcular_score_pagina(texto: str) -> dict:
         "indices": 0,
         "tabelas": 0,
         "assinatura": 0,
+        "autuacao": 0,
     }
 
     # Score para decisão judicial (CRÍTICO)
@@ -143,6 +144,13 @@ def calcular_score_pagina(texto: str) -> dict:
         scores["tabelas"] += 2
     if texto.count("\t") > 5 or re.search(r"\|\s*\d+\s*\|", texto):  # tabelas
         scores["tabelas"] += 3
+
+    # Score para capa/autuação do processo (ALTO) — contém tipo_acao oficial
+    # Páginas de autuação têm a classe processual oficial do Tribunal (ex: "Procedimento Comum Cível")
+    if re.search(r"(autuaç[aã]o|distribuiç[aã]o|classe[:\s]|assunto[:\s]|comarca[:\s]|vara[:\s]|"
+                 r"procedimento comum|cumprimento de senten|execuç[aã]o de t[ií]tulo|"
+                 r"tribunal de justi[çc]a|foro|1[aº]\s+inst[aâ]ncia)", texto_lower):
+        scores["autuacao"] = 8
 
     # Score para páginas finais (assinatura, capa) - BAIXO
     if re.search(r"(assinado|subscrito|subscrevi|assin[.]|campo grande|mato grosso)", texto_lower):

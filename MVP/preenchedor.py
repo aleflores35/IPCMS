@@ -148,6 +148,24 @@ MAPA_CAMPOS = {
     "NUM_FOLHAS":                "num_folhas",
     "NUM_FOLHAS_EXTENSO":        "num_folhas_extenso",
     "NUM_ANEXOS":                "num_anexos",
+
+    # M2 — PASEP
+    "NUMERO_CONTA_PASEP":        "pasep_numero_conta",
+    "N_COMPETENCIAS":            None,  # calculado dinamicamente em _valor_campo
+
+    # M3 / M4 — Cédula Rural
+    "CONCLUSAO_GERAL":           "conclusao_texto",
+    "TEXTO_CONCLUSAO_ESPECIFICO":"conclusao_texto",
+
+    # M5 — Securitização PESA/RECOOP
+    "DATA_SECURITIZACAO":        "data_inicio_contrato",
+    "INDICE_PESA":               "indice_correto",
+    "NUM_PARCELAS_PESA":         "num_parcelas",
+    "VALOR_SECURITIZADO":        "valor_financiado",
+
+    # M8 — Exigir Contas
+    "DATA_INICIO":               "data_base",
+    "DATA_FIM":                  "data_saldo",
 }
 
 
@@ -167,6 +185,24 @@ def _valor_campo(placeholder: str, dados: dict, pasta: str) -> str | None:
         return _extrair_ano(pasta)
     if placeholder == "CIDADE":
         return "Campo Grande"
+
+    # N_COMPETENCIAS — calcula meses entre data_inicial e data_final do PASEP
+    if placeholder == "N_COMPETENCIAS":
+        try:
+            import re as _re
+            from dateutil.relativedelta import relativedelta
+            from dateutil.parser import parse as _parse
+            d_ini = dados.get("pasep_data_inicial") or ""
+            d_fim = dados.get("pasep_data_final") or ""
+            if d_ini and d_fim:
+                ini = _parse(d_ini, dayfirst=True, default=__import__('datetime').datetime(2000, 1, 1))
+                fim = _parse(d_fim, dayfirst=True, default=__import__('datetime').datetime(2000, 1, 1))
+                delta = relativedelta(fim, ini)
+                meses = delta.years * 12 + delta.months + 1
+                return str(meses)
+        except Exception:
+            pass
+        return None
 
     # Campos mapeados
     campo = MAPA_CAMPOS.get(placeholder)
