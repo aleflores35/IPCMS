@@ -73,8 +73,30 @@ SCHEMA = {
     # Classificação
     "mora_descaracterizada": "true se o acórdão declarou mora descaracterizada, false caso contrário",
     "acordao_existe": "true se há acórdão nos documentos, false caso contrário",
-    "acordao_modifica_sentenca": "true se o acórdão altera os parâmetros da sentença, false se confirma",
+    "acordao_resultado": (
+        "Resultado do acórdão — OBRIGATÓRIO quando acordao_existe=true. Valores possíveis: "
+        "'provido' (recurso foi provido, sentença reformada), "
+        "'parcialmente_provido' (reforma parcial), "
+        "'negado_provimento' (recurso negado, sentença mantida integralmente). "
+        "null se não há acórdão."
+    ),
+    "acordao_modifica_sentenca": (
+        "true SOMENTE se acordao_resultado='provido' ou 'parcialmente_provido' E os parâmetros "
+        "técnicos foram alterados. 'Negado provimento' = false SEMPRE. false se não há acórdão."
+    ),
     "palavras_chave": "Lista de palavras-chave identificadas: plano verão, poupança, PASEP, cédula rural, BTNF, IPC março/1990, securitização, PESA, exigir contas, mora descaracterizada",
+
+    # Decisões — extrair TODAS, não só a de nomeação
+    "decisao_saneamento_texto": (
+        "Transcrição literal da decisão de saneamento que define os pontos controvertidos "
+        "e os parâmetros técnicos da perícia (juros, índices, RLA, comissão de permanência etc.). "
+        "Frequentemente está em folhas diferentes da nomeação. null se não localizada."
+    ),
+    "decisao_pontos_controvertidos": (
+        "Lista dos pontos controvertidos fixados pelo juiz para a perícia, extraída da decisão "
+        "de saneamento. Ex: ['verificar se houve aplicação do IPC-DI FGV', 'apurar RLA previsto na LC 26/75']. "
+        "null se não localizado."
+    ),
 
     # Campos específicos M6a — Contrato Bancário / Auditoria de Conformidade
     "numero_contrato":        "Número/identificador do contrato bancário (ex: 435.101.180, BB Giro Empresa Flex nº 435.101.180)",
@@ -447,7 +469,12 @@ def extrair_dados(pasta: str) -> dict:
 
     schema_json = json.dumps(SCHEMA, ensure_ascii=False, indent=2)
 
-    regras_absolutas = """REGRAS ABSOLUTAS - LEIA COM ATENCAO:
+    # Numero do processo atual para validacao de pertinencia de documentos
+    # Extrai da pasta ou sera preenchido apos pass 1
+    _numero_processo_pasta = os.path.basename(pasta_path)
+
+    regras_absolutas = f"""REGRAS ABSOLUTAS - LEIA COM ATENCAO:
+
 1. JAMAIS invente, suponha ou deduza dados que nao estejam EXPLICITAMENTE escritos no processo.
 2. Se um campo nao foi encontrado no texto, retorne null - nunca preencha com um valor estimado.
 3. Se um campo foi encontrado mas ha AMBIGUIDADE (ex: duas datas diferentes para o mesmo evento, \
@@ -455,7 +482,42 @@ texto ilegivel, informacao contraditoria entre pecas), registre em "incertezas" 
 4. Transcreva a "decisao_judicial_texto" de forma LITERAL, sem parafrasear ou resumir.
 5. Se partes criticas do processo parecem estar ausentes (paginas faltando, decisao nao localizada), \
 registre em "paginas_criticas_ausentes".
-6. Em caso de duvida entre dois valores possiveis, use null e explique em "incertezas"."""
+6. Em caso de duvida entre dois valores possiveis, use null e explique em "incertezas".
+
+7. PRECEDENCIA DE FONTES (ordem decrescente de confiabilidade):
+   (a) Documentos oficiais do Tribunal: capa do processo, decisoes judiciais, acórdaos, certidoes.
+   (b) Documentos juntados pelas partes com referencia ao processo: contratos, extratos bancários.
+   (c) Peticoes e manifestacoes das partes.
+   Quando houver conflito entre fontes de niveis diferentes, prevalece a fonte de maior nivel.
+   NAO gere alerta de incerteza para divergencias entre nivel (c) e niveis (a)/(b) — apenas use o valor do nivel superior.
+
+8. FILTRO DE PERTINENCIA DE DOCUMENTOS:
+   Antes de extrair qualquer parametro tecnico (indices, taxas, juros, prazos), verifique se o documento
+   pertence a ESTE processo. O processo em analise e: {_numero_processo_pasta}
+   - Se o cabecalho do documento tiver outro numero de processo ou outras partes, NAO extraia parametros dele.
+   - Copias de acórdaos de outros processos juntadas como jurisprudencia DEVEM SER IGNORADAS para extracao de parametros.
+   - Registre em "incertezas" se houver duvida sobre a pertinencia de um documento.
+
+9. OBJETO DA PERICIA:
+   O campo "objeto_pericia" deve ser extraido EXCLUSIVAMENTE de:
+   - Decisao de nomeacao do perito
+   - Decisao de saneamento / fixacao de pontos controvertidos
+   - Decisao que deferriu a prova pericial
+   NUNCA extraia o objeto a partir de peticoes, contestacoes ou manifestacoes das partes.
+
+10. TODAS AS DECISOES RELEVANTES:
+    Extraia TODAS as decisoes relevantes, nao apenas a de nomeacao. Busque obrigatoriamente:
+    - Decisao de saneamento (define pontos controvertidos e parametros tecnicos da pericia)
+    - Decisao que deferiu a prova pericial
+    - Decisao de nomeacao do perito
+    - Acórdaos (e seu resultado: provido / negado provimento / parcialmente provido)
+    Os campos "decisao_saneamento_texto" e "decisao_pontos_controvertidos" devem ser preenchidos
+    mesmo que a decisao de saneamento esteja em paginas diferentes da nomeacao.
+
+11. ACORDAO — DISTINCAO OBRIGATORIA:
+    "acordao_modifica_sentenca" = true SOMENTE se o acordao PROVEU o recurso e ALTEROU parametros.
+    "Negado provimento" = acordao MANTEVE a sentenca = "acordao_modifica_sentenca": false.
+    Preencha "acordao_resultado" com: "provido", "parcialmente_provido" ou "negado_provimento"."""
 
     # ------------------------------------------------------------------ #
     # Etapa 2: Opus/Gemini pass 1 — extracao completa das paginas criticas #
@@ -524,6 +586,12 @@ para fins de pericia contabil. Voce ira extrair dados estruturados do processo p
 a elaboracao de um laudo pericial.
 
 {regras_absolutas}
+
+ATENCAO ESPECIAL — busque TODAS as decisoes relevantes no texto:
+- Decisao de saneamento (fixa pontos controvertidos e parametros tecnicos) → preencha "decisao_saneamento_texto" e "decisao_pontos_controvertidos"
+- Decisao de nomeacao do perito → preencha "decisao_judicial_texto", "fls_nomeacao", datas de nomeacao
+- Acordaos (resultado: provido / negado provimento) → preencha "acordao_resultado" e "acordao_modifica_sentenca"
+- O campo "objeto_pericia" deve vir EXCLUSIVAMENTE de decisoes judiciais, NUNCA de peticoes das partes.
 
 Retorne APENAS um objeto JSON valido com os campos abaixo.
 Para campos nao encontrados, use null.
